@@ -1,0 +1,1 @@
+docs/competition-goal.md content
