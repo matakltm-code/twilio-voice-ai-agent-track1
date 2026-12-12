@@ -5,8 +5,9 @@ A real-time phone voice AI agent for the **Twilio Voice AI Hackathon**,
 holds a natural conversation, and does real work through tools
 (bookings, lookups, dispatch, SMS).
 
-Status: **Cycle 1 done.** `src/` holds a working ConversationRelay server with a
-test suite. A live phone call is not tested yet.
+Status: **Cycle 2 done (tests only).** `src/` holds a working ConversationRelay
+server with English and Amharic support and a test suite. A live phone call is
+not tested yet.
 
 ## Documentation
 
@@ -20,10 +21,16 @@ Project documents live in [`docs/`](docs):
 
 Target market: Ethiopian businesses. The agent answers in **English and
 Amharic**, and the language list is data, so more languages can be added
-later. `src/` modules: `main.py` (FastAPI app and WebSocket loop), `twiml.py`,
+later. Each call keeps one active language. The caller says "Amharic" or
+"English" to switch, and the agent confirms in the new language. The TwiML
+lists one `<Language>` element per supported language so Twilio can switch its
+speech provider mid-call.
+
+`src/` modules: `main.py` (FastAPI app and WebSocket loop), `relay.py` (relay
+messages and language switching), `conversation.py` (one turn), `twiml.py`,
 `config.py` (environment), `session.py` (per-call state by Call SID), `llm.py`
-(Gemini wrapper with a timeout), `tools.py` (business tools), `prompts.py`,
-`languages.py` (language registry). See
+(Gemini wrapper with a timeout), `languages/` (language registry and spoken
+text), `tools/` (business tools). See
 [docs/project-plan.md](docs/project-plan.md).
 
 ## Run the tests
@@ -137,7 +144,7 @@ Caller ── PSTN ──> Twilio number
 
 - [x] Public repository
 - [x] Open source license (MIT) visible at the top of the repo page
-- [ ] Working voice agent in `src/`
+- [~] Working voice agent in `src/` (code and tests pass; live call not tested)
 - [ ] Text description of the agent
 - [ ] YouTube demo under 3 minutes, live call in the first 10–15 seconds
 - [ ] Live phone number or outbound call trigger for judges

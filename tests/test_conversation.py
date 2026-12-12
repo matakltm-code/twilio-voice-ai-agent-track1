@@ -65,6 +65,16 @@ def test_blank_model_reply_returns_the_fallback():
     assert reply == prompts.fallback_sentence("en-US")
 
 
+def test_switched_session_answers_with_the_amharic_prompt():
+    session = SessionStore().create("CA5")
+    session.switch_language("am-ET")
+    reply, llm = turn(session, "ሰላም")
+    prompt = llm.calls[0]["system_prompt"]
+    assert "Amharic" in prompt
+    assert "am-ET" in prompt
+    assert reply == "We have nine in the morning open."
+
+
 def test_system_prompt_names_the_business_and_language():
     session = SessionStore().create("CA4")
     reply, llm = turn(session, "hello")

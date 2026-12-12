@@ -31,6 +31,22 @@ def repeat_sentence(language: str = DEFAULT_LANGUAGE) -> str:
     return entry(language)["repeat"]
 
 
+def switch_sentence(language: str = DEFAULT_LANGUAGE) -> str:
+    """Confirm the new language after a switch. Spoken in the new language."""
+    return entry(language)["switched"]
+
+
+def unsupported_sentence() -> str:
+    """English sentence that names the languages we do speak.
+
+    Used when the caller or the speech provider asks for a language we do not
+    have, so the caller hears a choice instead of silence.
+    """
+    labels = [entry(code)["label"] for code in supported_codes()]
+    spoken = ", ".join(labels[:-1]) + " and " + labels[-1] if len(labels) > 1 else labels[0]
+    return f"Sorry, I speak only {spoken}. Please tell me which one you prefer."
+
+
 def build_system_prompt(
     language: str = DEFAULT_LANGUAGE,
     business_name: str = DEFAULT_BUSINESS_NAME,

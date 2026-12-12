@@ -6,6 +6,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from src import relay
 from src.config import Settings
+from src.languages import prompts
 from src.session import SessionStore
 
 SETTINGS = Settings.from_env({"PUBLIC_BASE_URL": "https://voice.example.com"})
@@ -118,6 +119,68 @@ def test_interrupt_does_not_stop_later_turns():
 def test_unknown_message_types_are_ignored():
     socket, _ = run([{"type": "dtmf", "digit": "1"}, {"type": "prompt", "voicePrompt": "hi"}])
     assert len(socket.sent) == 1
+
+
+def test_caller_named_language_switches_and_answers_in_it():
+    sessions = SessionStore()
+    called = []
+
+    def responder(*, settings, session, user_text, llm_factory):
+        called.append(session.language)
+        return "model answer"
+
+    socket, _ = run(
+        [
+            {"type": "setup", "callSid": "CA1"},
+            {"type": "prompt", "voicePrompt": "Amharic please"},
+        ],
+        responder=responder,
+        sessions=sessions,
+    )
+    assert called == []
+    assert socket.sent[0]["type"] == "switchLanguage"
+    assert socket.sent[0]["language"] == "am-ET"
+    assert socket.sent[-1] == {
+        "type": "text",
+        "token": prompts.switch_sentence("am-ET"),
+        "last": True,
+        "lang": "am-ET",
+    }
+
+
+def test_detected_language_tag_switches_after_two_turns():
+    sessions = SessionStore()
+    socket, _ = run(
+        [
+            {"type": "setup", "callSid": "CA1"},
+            {"type": "prompt", "voicePrompt": "ሰላም", "lang": "am"},
+            {"type": "prompt", "voicePrompt": "እንዴት ነህ", "lang": "am"},
+            {"type": "prompt", "voicePrompt": "ደህና ነኝ", "lang": "am"},
+        ],
+        sessions=sessions,
+    )
+    assert [item["type"] for item in socket.sent].count("switchLanguage") == 1
+    assert [item for item in socket.sent if item["type"] == "text"][-1]["lang"] == "am-ET"
+
+
+def test_unsupported_language_tag_keeps_english_and_names_the_languages():
+    sessions = SessionStore()
+    socket, _ = run(
+        [
+            {"type": "setup", "callSid": "CA1"},
+            {"type": "prompt", "voicePrompt": "Bonjour", "lang": "fr-FR"},
+        ],
+        sessions=sessions,
+    )
+    assert socket.sent == [
+        {
+            "type": "text",
+            "token": prompts.unsupported_sentence(),
+            "last": True,
+            "lang": "en-US",
+        }
+    ]
+    assert sessions.active_count() == 0
 
 
 def test_socket_error_is_contained_and_sessions_are_cleared():

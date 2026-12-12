@@ -17,6 +17,8 @@ class CallSession:
     call_sid: str
     language: str = languages.DEFAULT_LANGUAGE
     history: list[dict[str, str]] = field(default_factory=list)
+    detected_language: str | None = None
+    detected_streak: int = 0
     interrupted: bool = False
     created_at: float = field(default_factory=time.monotonic)
     last_active: float = field(default_factory=time.monotonic)
@@ -33,6 +35,34 @@ class CallSession:
         """A new caller turn begins; any earlier interruption is spent."""
         self.interrupted = False
         self.touch()
+
+    def switch_language(self, code: str) -> bool:
+        """Change the spoken language for this call. Rejects unknown codes."""
+        if not languages.is_supported(code):
+            raise ValueError(f"Unsupported language: {code}")
+        self.language = code
+        self.detected_language = None
+        self.detected_streak = 0
+        self.touch()
+        return True
+
+    def note_detected_language(self, code: str) -> bool:
+        """Count the same detected tag. True after two turns in a row.
+
+        One odd transcript must not change the language of the call. The
+        caller and the speech provider both make noise.
+        """
+        if code == self.language:
+            self.detected_language = None
+            self.detected_streak = 0
+            return False
+        if code == self.detected_language:
+            self.detected_streak += 1
+        else:
+            self.detected_language = code
+            self.detected_streak = 1
+        self.touch()
+        return self.detected_streak >= 2
 
     def add_turn(self, role: str, text: str) -> None:
         self.history.append({"role": role, "text": text})

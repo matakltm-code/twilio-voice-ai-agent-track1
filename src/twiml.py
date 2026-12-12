@@ -33,10 +33,29 @@ def build_twiml(settings: Settings | None = None) -> str:
         "transcriptionProvider": entry["transcription_provider"],
     }
     rendered = " ".join(f"{name}={quoteattr(value)}" for name, value in attributes.items())
+    # One nested <Language> per registry entry. Twilio applies provider, voice
+    # and speech model per language, so a caller can switch mid-call.
+    # [TO VERIFY IN LIVE TEST / DOCS] nested attribute names and am-ET support.
+    languages_xml = "".join(
+        "<Language "
+        + " ".join(
+            f"{name}={quoteattr(value)}"
+            for name, value in {
+                "code": item_code,
+                "ttsProvider": item["tts_provider"],
+                "voice": item["voice"],
+                "transcriptionProvider": item["transcription_provider"],
+                "speechModel": item["speech_model"],
+            }.items()
+        )
+        + "/>"
+        for item_code in languages.supported_codes()
+        for item in [languages.entry(item_code)]
+    )
 
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'
         "<Response><Connect>"
-        f"<ConversationRelay {rendered} />"
+        f"<ConversationRelay {rendered}>{languages_xml}</ConversationRelay>"
         "</Connect></Response>"
     )

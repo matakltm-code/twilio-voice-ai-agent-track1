@@ -2,7 +2,7 @@
 
 import xml.etree.ElementTree as ET
 
-from src import twiml
+from src import languages, twiml
 from src.languages import prompts
 from src.config import Settings
 
@@ -65,3 +65,30 @@ def test_providers_are_named():
     assert relay.get("ttsProvider") in {"ElevenLabs", "Google", "Amazon"}
     assert relay.get("transcriptionProvider") in {"Deepgram", "Google"}
     assert relay.get("voice")
+
+
+def test_every_supported_language_has_a_language_element():
+    xml = build(PUBLIC_BASE_URL="https://voice.example.com")
+    relay = ET.fromstring(xml).find("./Connect/ConversationRelay")
+    elements = relay.findall("./Language")
+    codes = {element.get("code") for element in elements}
+    assert codes == set(languages.supported_codes())
+    for element in elements:
+        entry = languages.entry(element.get("code"))
+        assert element.get("ttsProvider") == entry["tts_provider"]
+        assert element.get("voice") == entry["voice"]
+        assert element.get("transcriptionProvider") == entry["transcription_provider"]
+        assert element.get("speechModel") == entry["speech_model"]
+
+
+def test_default_language_setting_sets_relay_language_and_greeting():
+    xml = build(PUBLIC_BASE_URL="https://voice.example.com", DEFAULT_LANGUAGE="am-ET")
+    relay = ET.fromstring(xml).find("./Connect/ConversationRelay")
+    assert relay.get("language") == "am-ET"
+    assert relay.get("welcomeGreeting") == prompts.greeting("am-ET")
+
+
+def test_unknown_default_language_falls_back_to_english():
+    xml = build(PUBLIC_BASE_URL="https://voice.example.com", DEFAULT_LANGUAGE="xx-XX")
+    relay = ET.fromstring(xml).find("./Connect/ConversationRelay")
+    assert relay.get("language") == "en-US"

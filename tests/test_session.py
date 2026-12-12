@@ -71,6 +71,41 @@ def test_touch_updates_activity_time():
     assert session.last_active >= before
 
 
+def test_switch_language_changes_the_active_language():
+    store = SessionStore()
+    session = store.create("CA1")
+    assert session.switch_language("am-ET") is True
+    assert session.language == "am-ET"
+    assert session.history == []
+
+
+def test_switch_language_accepts_the_current_language():
+    session = SessionStore().create("CA1", language="am-ET")
+    assert session.switch_language("am-ET") is True
+    assert session.language == "am-ET"
+
+
+def test_detected_language_needs_two_turns_to_win():
+    session = SessionStore().create("CA1")
+    assert session.note_detected_language("am-ET") is False
+    assert session.note_detected_language("am-ET") is True
+
+
+def test_detected_language_streak_resets_on_a_different_tag():
+    session = SessionStore().create("CA1")
+    session.note_detected_language("am-ET")
+    assert session.note_detected_language("en-US") is False
+    assert session.note_detected_language("en-US") is False
+
+
+def test_switching_resets_the_detected_language_streak():
+    session = SessionStore().create("CA1")
+    session.note_detected_language("am-ET")
+    session.switch_language("am-ET")
+    session.switch_language("en-US")
+    assert session.note_detected_language("am-ET") is False
+
+
 def test_clear_resets_everything():
     store = SessionStore()
     store.create("CA1")

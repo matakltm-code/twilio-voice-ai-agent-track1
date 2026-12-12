@@ -44,3 +44,27 @@ def test_fallback_sentence_is_non_empty():
 def test_callback_offer_is_short():
     text = prompts.fallback_sentence("en-US")
     assert len(text) < 240
+
+
+def test_amharic_prompt_asks_for_amharic_only():
+    text = prompts.build_system_prompt("am-ET")
+    assert "Amharic" in text
+    assert "am-ET" in text
+    assert "Answer only in Amharic" in text
+
+
+def test_switch_sentence_exists_for_every_language():
+    for code in prompts.supported_languages():
+        assert prompts.switch_sentence(code).strip()
+
+
+def test_switch_sentence_is_in_the_new_language():
+    text = prompts.switch_sentence("am-ET")
+    assert any("\u1200" <= char <= "\u137f" for char in text)
+
+
+def test_unsupported_language_reply_names_both_languages():
+    text = prompts.unsupported_sentence()
+    assert "English" in text
+    assert "Amharic" in text
+    assert len(text) < 240

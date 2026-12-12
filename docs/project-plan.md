@@ -1,7 +1,10 @@
 # Project Plan — Ethiopian Business Voice AI Agent (Track 1)
 
-Status: the cycle 1 code is in `src/` and the module layout below is in place.
-The relay loop, spoken text rules and the tool registry now match this plan.
+Status: cycles 1 and 2 are in `src/` and the module layout below is in place.
+The relay loop, spoken text rules and the tool registry match this plan. English
+and Amharic are live in the registry, one `<Language>` element per language is
+in the TwiML, and a caller can switch language by name. Every language switch
+message shape is still `[TO VERIFY IN LIVE TEST / DOCS]`.
 
 Scope of this document: the target use case, the multilingual design, what we
 take from the two reference projects, and the phased roadmap.
@@ -163,12 +166,14 @@ On the provider side:
 
 To add Oromo, Tigrinya, Arabic or French later:
 
-1. Add an entry in `LANGUAGES` with code, greeting, voice, provider and model.
-2. Add the matching `<Language>` element in the TwiML builder.
-3. Add prompt lines in the new language.
-4. Add a spoken-name alias in the language match table.
+1. Add an entry in `LANGUAGES` with code, label, greeting, fallback, repeat,
+   switch sentences, voice, provider and model. The TwiML builder adds the
+   matching `<Language>` element by itself.
+2. Add a spoken-name alias in `SPOKEN_ALIASES`.
 
-No change to the call flow, the session handling, or the tools.
+No change to the call flow, the session handling, or the tools. A test adds a
+made-up language (`fr-FR`) through the registry and checks prompts, TwiML and
+sessions without touching `src/`.
 
 ---
 
