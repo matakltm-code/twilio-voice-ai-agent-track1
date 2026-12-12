@@ -14,9 +14,17 @@ Project documents live in [`docs/`](docs):
 | Document | What it covers |
 | --- | --- |
 | [competition-goal.md](docs/competition-goal.md) | Hackathon timeline, prizes, Track 1 goal, submission requirements, judging criteria |
+| [project-plan.md](docs/project-plan.md) | Ethiopian business voice agent: target use case, English and Amharic language design, what we take from each reference project, phased roadmap |
 
-The reference summary PDF (`TWILIO VOICE AI HACKATHON.pdf`) is not in this
-repository yet. It will be added to `docs/` before submission.
+Target market: Ethiopian businesses. The agent answers in **English and
+Amharic**, and the language list is data, so more languages can be added
+later. Planned `src/` modules: `main.py` (FastAPI app), `twiml.py`,
+`session.py` (per-call state by Call SID), `llm.py`, `relay.py` (WebSocket
+messages), `tools.py` (booking, lookup, SMS), `prompts.py` and
+`languages.py`. See [docs/project-plan.md](docs/project-plan.md).
+
+The reference summary PDF is in the docs folder:
+[TWILIO VOICE AI HACKATHON.pdf](docs/TWILIO%20VOICE%20AI%20HACKATHON.pdf).
 
 ## Goal (from the official Devpost page)
 
