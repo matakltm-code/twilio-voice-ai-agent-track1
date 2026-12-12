@@ -45,12 +45,19 @@ workflow that starts with a phone call.
 
 ## Reference projects
 
-Two public repositories are copied into [`reference-projects/`](reference-projects)
+Two public projects are copied into [`reference-projects/`](reference-projects)
 for study. We do not edit them.
+
+For the Gemini examples, only the Python SDK example matters to us. That is the
+folder we link and read:
+[`reference-projects/gemini-live-api-examples/gemini-live-genai-python-sdk`](reference-projects/gemini-live-api-examples/gemini-live-genai-python-sdk).
+The rest of the upstream repository is still in the parent folder,
+[`gemini-live-api-examples`](reference-projects/gemini-live-api-examples), as an
+unchanged copy.
 
 | Folder | Upstream repository | What we learn from it |
 | --- | --- | --- |
-| [`gemini-live-api-examples`](reference-projects/gemini-live-api-examples) | [google-gemini/gemini-live-api-examples](https://github.com/google-gemini/gemini-live-api-examples) | Media Streams path: Gemini Live audio-to-audio, 8 kHz μ-law to PCM conversion, barge-in handling, Cloud Run deployment |
+| [`gemini-live-genai-python-sdk`](reference-projects/gemini-live-api-examples/gemini-live-genai-python-sdk) | [google-gemini/gemini-live-api-examples](https://github.com/google-gemini/gemini-live-api-examples) | Media Streams path: Gemini Live audio-to-audio, 8 kHz μ-law to PCM conversion, barge-in handling, Cloud Run deployment |
 | [`twilio-cr-gemini-python`](reference-projects/twilio-cr-gemini-python) | [rishabkumar7/twilio-cr-gemini-python](https://github.com/rishabkumar7/twilio-cr-gemini-python) | ConversationRelay path: TwiML webhook, WebSocket handler, per-call session state, `tools.py` tool-calling pattern |
 
 **Attribution.** All code inside `reference-projects/` belongs to its upstream
