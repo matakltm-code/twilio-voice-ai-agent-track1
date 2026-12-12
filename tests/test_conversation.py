@@ -1,5 +1,7 @@
 """Tests for one turn of conversation: prompt, model call, history, fallback."""
 
+import logging
+
 from src.config import Settings
 from src.conversation import answer
 from src.languages import prompts
@@ -73,6 +75,14 @@ def test_switched_session_answers_with_the_amharic_prompt():
     assert "Amharic" in prompt
     assert "am-ET" in prompt
     assert reply == "We have nine in the morning open."
+
+
+def test_answer_logs_the_turn_duration_for_latency(caplog):
+    session = SessionStore().create("CA9")
+    with caplog.at_level(logging.INFO, logger="voice-agent"):
+        turn(session, "hello")
+    assert "turn_seconds" in caplog.text
+    assert "CA9" in caplog.text
 
 
 def test_system_prompt_names_the_business_and_language():

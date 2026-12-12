@@ -31,6 +31,12 @@ def client(app):
         yield test_client
 
 
+def test_default_factory_reuses_one_model_wrapper():
+    app = create_app(settings=Settings.from_env({"PUBLIC_BASE_URL": "https://voice.example.com"}))
+    factory = app.state.llm_factory
+    assert factory() is factory()
+
+
 def test_health(client):
     response = client.get("/health")
     assert response.status_code == 200

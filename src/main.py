@@ -63,12 +63,22 @@ def create_app(
 
 
 def _default_llm_factory(settings: Settings) -> LLMFactory:
+    """One model wrapper for the app, built on the first turn.
+
+    A new wrapper per turn would start a new thread pool per turn and lose the
+    SDK client, so tests and a busy line would both pay for it.
+    """
+    shared: VoiceLLM | None = None
+
     def factory() -> VoiceLLM:
-        return VoiceLLM(
-            model=settings.gemini_model,
-            api_key=settings.gemini_api_key or None,
-            timeout_seconds=settings.llm_timeout_seconds,
-        )
+        nonlocal shared
+        if shared is None:
+            shared = VoiceLLM(
+                model=settings.gemini_model,
+                api_key=settings.gemini_api_key or None,
+                timeout_seconds=settings.llm_timeout_seconds,
+            )
+        return shared
 
     return factory
 

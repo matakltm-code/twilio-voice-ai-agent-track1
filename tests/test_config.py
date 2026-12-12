@@ -61,6 +61,16 @@ def test_timeout_can_be_set_from_env():
     assert settings.llm_timeout_seconds == 3.5
 
 
+def test_session_max_age_can_be_set_from_env():
+    settings = Settings.from_env({"SESSION_MAX_AGE_SECONDS": "90"})
+    assert settings.session_max_age_seconds == 90.0
+
+
+def test_bad_session_max_age_falls_back_to_default():
+    settings = Settings.from_env({"SESSION_MAX_AGE_SECONDS": "soon"})
+    assert settings.session_max_age_seconds == Settings().session_max_age_seconds
+
+
 def test_bad_timeout_falls_back_to_default():
     settings = Settings.from_env({"LLM_TIMEOUT_SECONDS": "not-a-number"})
     assert settings.llm_timeout_seconds == Settings().llm_timeout_seconds

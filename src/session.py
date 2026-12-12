@@ -97,6 +97,25 @@ class SessionStore:
     def remove(self, call_sid: str) -> bool:
         return self._sessions.pop((call_sid or "").strip(), None) is not None
 
+    def sweep(self, max_age_seconds: float) -> int:
+        """Drop sessions that saw no activity for the given time.
+
+        A socket that dies without a clean close never runs the cleanup in
+        `src/relay.py`, so its session would stay in memory. This sweep runs
+        when a new call starts. Returns the number of dropped sessions.
+        """
+        if max_age_seconds is None or max_age_seconds <= 0:
+            return 0
+        now = time.monotonic()
+        stale = [
+            call_sid
+            for call_sid, session in self._sessions.items()
+            if now - session.last_active > max_age_seconds
+        ]
+        for call_sid in stale:
+            del self._sessions[call_sid]
+        return len(stale)
+
     def clear(self) -> None:
         self._sessions.clear()
 

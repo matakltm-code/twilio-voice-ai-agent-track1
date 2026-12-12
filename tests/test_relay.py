@@ -1,6 +1,7 @@
 """Tests for the ConversationRelay message loop, driven by a fake socket."""
 
 import asyncio
+import threading
 
 from starlette.websockets import WebSocketDisconnect
 
@@ -117,8 +118,118 @@ def test_interrupt_does_not_stop_later_turns():
 
 
 def test_unknown_message_types_are_ignored():
-    socket, _ = run([{"type": "dtmf", "digit": "1"}, {"type": "prompt", "voicePrompt": "hi"}])
+    socket, _ = run([{"type": "mark", "name": "x"}, {"type": "prompt", "voicePrompt": "hi"}])
     assert len(socket.sent) == 1
+
+
+def test_dtmf_digit_switches_language_and_confirms_it():
+    sessions = SessionStore()
+    socket, _ = run(
+        [{"type": "setup", "callSid": "CA1"}, {"type": "dtmf", "digit": "2"}],
+        sessions=sessions,
+    )
+    # Twilio sends dtmf messages as JSON over the same socket.
+    # [TO VERIFY IN LIVE TEST / DOCS] exact digit message type and field name.
+    assert socket.sent[0] == {
+        "type": "switchLanguage",
+        "language": "am-ET",
+        "ttsLanguage": "am-ET",
+        "transcriptionLanguage": "am-ET",
+    }
+    assert socket.sent[-1] == {
+        "type": "text",
+        "token": prompts.switch_sentence("am-ET"),
+        "last": True,
+        "lang": "am-ET",
+    }
+
+
+def test_dtmf_digit_already_in_use_only_confirms():
+    sessions = SessionStore()
+    socket, _ = run(
+        [{"type": "setup", "callSid": "CA1"}, {"type": "dtmf", "digit": "1"}],
+        sessions=sessions,
+    )
+    assert [item["type"] for item in socket.sent] == ["text"]
+    assert socket.sent[0]["token"] == prompts.switch_sentence("en-US")
+
+
+def test_dtmf_digit_outside_the_registry_is_ignored():
+    socket, _ = run([{"type": "setup", "callSid": "CA1"}, {"type": "dtmf", "digit": "9"}])
+    assert socket.sent == []
+
+
+class QueueSocket:
+    """A socket whose messages arrive when the test puts them in the queue."""
+
+    def __init__(self):
+        self.inbox = asyncio.Queue()
+        self.accepted = False
+        self.sent = []
+
+    async def accept(self):
+        self.accepted = True
+
+    async def receive_json(self):
+        item = await self.inbox.get()
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    async def send_json(self, payload):
+        self.sent.append(payload)
+
+
+def test_interrupt_drops_the_answer_that_is_still_being_written():
+    """The caller speaks over the agent: the pending answer must not be spoken."""
+
+    async def scenario():
+        socket = QueueSocket()
+        started = threading.Event()
+        release = threading.Event()
+
+        def responder(*, settings, session, user_text, llm_factory):
+            started.set()
+            release.wait(2)
+            return "a long answer the caller no longer wants"
+
+        task = asyncio.create_task(
+            relay.serve(
+                socket,
+                sessions=SessionStore(),
+                settings=SETTINGS,
+                llm_factory=lambda: None,
+                responder=responder,
+            )
+        )
+        await socket.inbox.put({"type": "setup", "callSid": "CA1"})
+        await socket.inbox.put({"type": "prompt", "voicePrompt": "hello"})
+        while not started.is_set():
+            await asyncio.sleep(0.01)
+        await socket.inbox.put({"type": "interrupt", "utteranceUntilInterrupt": "stop"})
+        await asyncio.sleep(0.1)
+        release.set()
+        await asyncio.sleep(0.1)
+        await socket.inbox.put(WebSocketDisconnect(code=1000))
+        await asyncio.wait_for(task, timeout=3)
+        return socket
+
+    socket = asyncio.run(scenario())
+    assert socket.sent == []
+
+
+def test_a_turn_after_an_interrupt_is_still_answered():
+    socket, _ = run(
+        [
+            {"type": "setup", "callSid": "CA1"},
+            {"type": "prompt", "voicePrompt": "one"},
+            {"type": "interrupt"},
+            {"type": "prompt", "voicePrompt": "two"},
+        ]
+    )
+    # "one" was replaced by the caller; the next turn must still be spoken.
+    assert all(item["type"] == "text" for item in socket.sent)
+    assert socket.sent[-1]["token"] == "reply to two"
 
 
 def test_caller_named_language_switches_and_answers_in_it():
@@ -181,6 +292,14 @@ def test_unsupported_language_tag_keeps_english_and_names_the_languages():
         }
     ]
     assert sessions.active_count() == 0
+
+
+def test_stale_sessions_are_swept_when_a_new_call_starts():
+    sessions = SessionStore()
+    old = sessions.create("CA-OLD")
+    old.last_active -= 10_000
+    run([{"type": "setup", "callSid": "CA1"}], sessions=sessions)
+    assert sessions.get("CA-OLD") is None
 
 
 def test_socket_error_is_contained_and_sessions_are_cleared():

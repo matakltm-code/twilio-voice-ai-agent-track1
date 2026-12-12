@@ -9,6 +9,12 @@ Status: **Cycle 2 done (tests only).** `src/` holds a working ConversationRelay
 server with English and Amharic support and a test suite. A live phone call is
 not tested yet.
 
+The audit in [docs/architecture-audit.md](docs/architecture-audit.md) closed the
+small gaps: the agent cancels an answer when the caller speaks over it, a keypad
+digit picks a language, old call sessions are swept, each turn logs its
+seconds, and one model wrapper serves the whole app. The booking tools and the
+SMS step are still Cycle 3 work.
+
 ## Documentation
 
 Project documents live in [`docs/`](docs):

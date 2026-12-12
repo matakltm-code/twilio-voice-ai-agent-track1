@@ -86,6 +86,20 @@ def match_tag(tag: str | None) -> str | None:
     return None
 
 
+def code_for_digit(digit: str | None) -> str | None:
+    """Map a keypad digit to a registry language. `1` is the first entry.
+
+    A caller with no words to say, or a noisy line, can press a key instead.
+    An unknown digit returns None so the call flow stays silent about it.
+    """
+    raw = (digit or "").strip()
+    if not raw.isdigit():
+        return None
+    codes = supported_codes()
+    index = int(raw) - 1
+    return codes[index] if 0 <= index < len(codes) else None
+
+
 def spoken_request(text: str | None) -> str | None:
     """The language a caller asks for by name, if they name exactly one."""
     raw = (text or "").strip()

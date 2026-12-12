@@ -122,6 +122,12 @@ def test_tool_dispatch_can_be_injected():
     assert seen == [("check_availability", {"date": "2030-01-15"})]
 
 
+def test_close_can_be_called_twice():
+    llm = VoiceLLM(client=FakeClient([]))
+    llm.close()
+    llm.close()
+
+
 def test_history_is_sent_to_the_model():
     client = FakeClient([FakeResponse(text="ok")])
     llm = VoiceLLM(client=client)

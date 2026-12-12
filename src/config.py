@@ -10,6 +10,7 @@ DEFAULT_LANGUAGE = "en-US"
 DEFAULT_BUSINESS_NAME = "Habesha Services"
 DEFAULT_MODEL = "gemini-2.5-flash"  # [TO VERIFY IN LIVE TEST / DOCS] model name
 DEFAULT_TIMEOUT_SECONDS = 8.0
+DEFAULT_SESSION_MAX_AGE_SECONDS = 3600.0
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,7 @@ class Settings:
     default_language: str = DEFAULT_LANGUAGE
     gemini_model: str = DEFAULT_MODEL
     llm_timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS
+    session_max_age_seconds: float = DEFAULT_SESSION_MAX_AGE_SECONDS
     gemini_api_key: str = ""
 
     @classmethod
@@ -42,6 +44,9 @@ class Settings:
             gemini_model=(source.get("GEMINI_MODEL") or "").strip() or DEFAULT_MODEL,
             llm_timeout_seconds=_positive_float(
                 source.get("LLM_TIMEOUT_SECONDS"), DEFAULT_TIMEOUT_SECONDS
+            ),
+            session_max_age_seconds=_positive_float(
+                source.get("SESSION_MAX_AGE_SECONDS"), DEFAULT_SESSION_MAX_AGE_SECONDS
             ),
             gemini_api_key=(source.get("GEMINI_API_KEY") or "").strip(),
         )

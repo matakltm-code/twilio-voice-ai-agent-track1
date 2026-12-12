@@ -77,6 +77,10 @@ class VoiceLLM:
             return text or fallback
         return fallback
 
+    def close(self) -> None:
+        """Stop the worker threads. Safe to call more than once."""
+        self._executor.shutdown(wait=False)
+
     # -- internals ------------------------------------------------------
     def _ensure_client(self) -> Any | None:
         if self._client is not None:

@@ -63,6 +63,15 @@ def test_caller_can_name_the_language_they_want():
     assert languages.spoken_request("In English please") == "en-US"
 
 
+def test_keypad_digits_map_to_the_registry_order():
+    assert languages.code_for_digit("1") == "en-US"
+    assert languages.code_for_digit("2") == "am-ET"
+    assert languages.code_for_digit("9") is None
+    assert languages.code_for_digit("#") is None
+    assert languages.code_for_digit("") is None
+    assert languages.code_for_digit(None) is None
+
+
 def test_no_language_or_ambiguous_choice_returns_none():
     assert languages.spoken_request("Do you have a table?") is None
     assert languages.spoken_request("English or Amharic?") is None

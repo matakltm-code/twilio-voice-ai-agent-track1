@@ -153,7 +153,23 @@ Audit date: 12 December 2026. Code state: commit `b4d28ad` (Cycle 2 done).
 - **Browser frontend, CORS and static mount** from Ref B. A phone-only Track 1 entry does not need them.
 - **One SDK chat object per call** from Ref A. Our explicit history is easier to bound and to test. The trade-off is item 9 above.
 
-## 6. Recommended order before Cycle 3
+## 6. Status after the small-gap pass
+
+Closed with tests in `src/` and `tests/`:
+
+| Item | What changed | Test |
+| --- | --- | --- |
+| 1. Barge-in | `relay.serve` writes the answer in a task and cancels it on `interrupt` | `test_interrupt_drops_the_answer_that_is_still_being_written` |
+| 2. DTMF | `dtmf` branch, `languages.code_for_digit`; `1` is the first registry entry | `test_dtmf_digit_switches_language_and_confirms_it` |
+| 7. Session TTL | `SessionStore.sweep`, `SESSION_MAX_AGE_SECONDS` | `test_sweep_removes_only_stale_sessions` |
+| 8. Latency log | one `turn_seconds` line per turn in `conversation.answer` | `test_answer_logs_the_turn_duration_for_latency` |
+| 13. Executor | `VoiceLLM.close()`, and one wrapper per app instead of one per turn | `test_default_factory_reuses_one_model_wrapper` |
+
+Still open: items 3 to 6 and 9 to 12. Items 3 and 4 are Cycle 3 work.
+The exact Twilio `dtmf` message type and field name stay
+`[TO VERIFY IN LIVE TEST / DOCS]`.
+
+## 7. Recommended order before Cycle 3
 
 1. Cycle 3 tools first: SQLite store, `book_appointment`, `send_sms`. Write the tests first (Red), then the code (Green).
 2. Add the `dtmf` branch with a test, so the planned "press 1" is real.

@@ -106,6 +106,24 @@ def test_switching_resets_the_detected_language_streak():
     assert session.note_detected_language("am-ET") is False
 
 
+def test_sweep_removes_only_stale_sessions():
+    store = SessionStore()
+    stale = store.create("CA1")
+    fresh = store.create("CA2")
+    stale.last_active -= 120
+    assert store.sweep(60) == 1
+    assert store.get("CA1") is None
+    assert store.get("CA2") is fresh
+
+
+def test_sweep_with_a_bad_age_keeps_every_session():
+    store = SessionStore()
+    store.create("CA1")
+    assert store.sweep(0) == 0
+    assert store.sweep(-5) == 0
+    assert store.active_count() == 1
+
+
 def test_clear_resets_everything():
     store = SessionStore()
     store.create("CA1")

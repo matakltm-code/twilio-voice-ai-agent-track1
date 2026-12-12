@@ -7,6 +7,7 @@ nothing about Twilio, sockets or HTTP. `src/relay.py` calls it per turn.
 from __future__ import annotations
 
 import logging
+import time
 from typing import Callable
 
 from src.config import Settings
@@ -34,6 +35,7 @@ def answer(
         return prompts.repeat_sentence(language)
 
     session.start_turn()
+    started = time.perf_counter()
     try:
         llm = llm_factory()
         reply = llm.answer(
@@ -49,4 +51,11 @@ def answer(
     reply = (reply or "").strip() or fallback
     session.add_turn("user", text)
     session.add_turn("model", reply)
+    # One line per turn, so a live call shows where the seconds go.
+    logger.info(
+        "turn_seconds call=%s seconds=%.3f language=%s",
+        session.call_sid,
+        time.perf_counter() - started,
+        language,
+    )
     return reply
