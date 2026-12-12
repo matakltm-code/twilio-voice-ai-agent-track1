@@ -34,6 +34,10 @@ python3 -m venv .venv
 .venv/bin/python -m pytest -q
 ```
 
+GitHub Actions runs the same suite on every pushed branch and on every pull
+request to `main`: [ci.yml](.github/workflows/ci.yml). The suite needs no API
+key and no phone call.
+
 ## Run the server
 
 ```
