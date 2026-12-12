@@ -81,17 +81,28 @@ Rules:
 ## 7. Languages are data
 
 - Language codes, greetings, providers and voices live in one registry
-  (`src/languages.py`, then `src/prompts.py`). Do not hardcode a language in
-  the call flow.
-- Adding a language must be: one registry entry, one `<Language>` element, one
-  greeting and fallback sentence, one spoken-name alias. No change to
-  `src/main.py`, `src/session.py` or `src/llm.py`.
+  (`src/languages/__init__.py`). Spoken text rules live in
+  `src/languages/prompts.py`. Do not hardcode a language in the call flow.
+- Adding a language must be: one registry entry, one greeting and fallback
+  sentence, one spoken-name alias. No change to `src/main.py`, `src/relay.py`,
+  `src/conversation.py`, `src/session.py` or `src/llm.py`.
 - Unknown language input falls back to English and says which languages the
   agent speaks.
 
+## 7b. Business tools are data
+
+- Tools live in `src/tools/`. A tool is one plain function that returns a
+  short sentence, plus one schema.
+- Add a tool: write the function, give it a schema, register it in
+  `src/tools/__init__.py`. Do not edit `src/relay.py` or `src/conversation.py`.
+- A tool never raises to the caller and never returns `None` or an error code.
+  The registry turns a failure into a sentence.
+
 ## 8. Code rules
 
-- Python 3.12. Type hints on public functions. Small modules.
+- Python 3.12. Type hints on public functions. Small modules, one job each:
+  `main.py` transport, `relay.py` protocol, `conversation.py` one turn,
+  `llm.py` provider, `tools/` business actions, `languages/` words.
 - No deprecated modules. **`audioop` is removed in Python 3.13: never use it.**
   The ConversationRelay path needs no audio handling.
 - Dependencies: only what `requirements.txt` lists. Ask before adding one.

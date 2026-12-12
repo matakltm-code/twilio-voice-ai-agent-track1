@@ -1,0 +1,52 @@
+"""One turn of conversation: caller text in, speakable answer out.
+
+This module knows the order of a turn (prompt, model, history, fallback) but
+nothing about Twilio, sockets or HTTP. `src/relay.py` calls it per turn.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Callable
+
+from src.config import Settings
+from src.languages import prompts
+from src.session import CallSession
+
+logger = logging.getLogger("voice-agent")
+
+LLMFactory = Callable[[], object]
+
+
+def answer(
+    *,
+    settings: Settings,
+    session: CallSession,
+    user_text: str,
+    llm_factory: LLMFactory,
+) -> str:
+    """Return one speakable sentence for this caller turn. Never raises."""
+    language = session.language
+    fallback = prompts.fallback_sentence(language)
+    text = (user_text or "").strip()
+
+    if not text:
+        return prompts.repeat_sentence(language)
+
+    session.start_turn()
+    try:
+        llm = llm_factory()
+        reply = llm.answer(
+            system_prompt=prompts.build_system_prompt(language, settings.business_name),
+            history=session.history,
+            user_text=text,
+            fallback=fallback,
+        )
+    except Exception:  # noqa: BLE001 - keep the line alive
+        logger.exception("answer failed for %s", session.call_sid)
+        reply = fallback
+
+    reply = (reply or "").strip() or fallback
+    session.add_turn("user", text)
+    session.add_turn("model", reply)
+    return reply

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from xml.sax.saxutils import quoteattr
 
-from src import languages, prompts
+from src import languages
 from src.config import Settings
+from src.languages import prompts
 
 
 def build_twiml(settings: Settings | None = None) -> str:

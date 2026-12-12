@@ -53,9 +53,46 @@ def test_dispatch_handles_none_args():
 
 
 def test_tool_schemas_are_valid():
-    names = {schema["name"] for schema in tools.TOOL_SCHEMAS}
+    schemas = tools.tool_schemas()
+    names = {schema["name"] for schema in schemas}
     assert "check_availability" in names
-    for schema in tools.TOOL_SCHEMAS:
+    for schema in schemas:
         assert schema["description"].strip()
         assert schema["parameters"]["type"] == "object"
         assert "properties" in schema["parameters"]
+
+
+def fake_schema(name):
+    return {
+        "name": name,
+        "description": "A test tool.",
+        "parameters": {"type": "object", "properties": {}},
+    }
+
+
+def tool_names():
+    return {schema["name"] for schema in tools.tool_schemas()}
+
+
+def test_new_business_tool_can_be_added_and_removed():
+    tools.register_tool(fake_schema("say_hello"), lambda: "Hello there.")
+    try:
+        assert "say_hello" in tool_names()
+        assert tools.dispatch("say_hello", {}) == "Hello there."
+    finally:
+        tools.unregister_tool("say_hello")
+    assert "say_hello" not in tool_names()
+
+
+def test_registered_tool_that_raises_gets_a_safe_sentence():
+    def boom():
+        raise RuntimeError("tool down")
+
+    tools.register_tool(fake_schema("boom_tool"), boom)
+    try:
+        result = tools.dispatch("boom_tool", {})
+    finally:
+        tools.unregister_tool("boom_tool")
+    assert result.strip()
+    assert "traceback" not in result.lower()
+    assert "runtimeerror" not in result.lower()

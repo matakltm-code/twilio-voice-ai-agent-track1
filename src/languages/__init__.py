@@ -1,5 +1,9 @@
 """Language registry. Language is data: add an entry, not code.
 
+Adding a language means one entry here, one greeting and fallback sentence in
+`src/languages/prompts.py`, and one spoken-name alias. The call flow in
+`src/main.py`, `src/relay.py` and `src/conversation.py` stays the same.
+
 Provider pairs, voices and speech models are passed to Twilio through the
 `<ConversationRelay>` element. Amharic values are unconfirmed until a live call
 proves them, so they carry the verification tag.

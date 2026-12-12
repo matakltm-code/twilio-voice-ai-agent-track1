@@ -1,5 +1,7 @@
 name: CI
 
+# Every pushed branch (including main and brand-new branches) and every pull
+# request that targets main. No secrets and no phone call are needed.
 on:
   push:
     branches:
@@ -8,28 +10,48 @@ on:
     branches:
       - main
 
+# A new push on the same branch cancels the old run, except on main, where the
+# run after a merge is allowed to finish.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
 
+env:
+  PYTHONUNBUFFERED: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
 jobs:
+  syntax:
+    name: syntax check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Stdlib only: this step needs no dependencies and starts in seconds.
+      - name: Compile every module
+        run: python -m compileall -q src tests
+
   test:
-    name: pytest (Python 3.12)
+    name: pytest
     runs-on: ubuntu-latest
     timeout-minutes: 10
-
     env:
-      # Dummy values only. The suite must never need a real key or a call.
+      # Dummy values only. The suite needs no real key, network or call.
       GEMINI_API_KEY: ""
       PUBLIC_BASE_URL: https://voice.example.com
       TWILIO_APP_HOST: ""
       BUSINESS_NAME: Test Business
       LLM_TIMEOUT_SECONDS: "2"
-      PYTHONUNBUFFERED: "1"
-
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
@@ -42,9 +64,7 @@ jobs:
           cache-dependency-path: requirements.txt
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+        run: python -m pip install -r requirements.txt
 
       - name: Run the test suite
         run: python -m pytest -q

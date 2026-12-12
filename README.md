@@ -34,9 +34,10 @@ python3 -m venv .venv
 .venv/bin/python -m pytest -q
 ```
 
-GitHub Actions runs the same suite on every pushed branch and on every pull
-request to `main`: [ci.yml](.github/workflows/ci.yml). The suite needs no API
-key and no phone call.
+GitHub Actions runs a fast syntax check and the same suite on every pushed
+branch and on every pull request to `main`: [ci.yml](.github/workflows/ci.yml).
+A newer push on a branch cancels the older run; runs on `main` finish. The
+suite needs no API key and no phone call.
 
 ## Run the server
 
@@ -74,8 +75,18 @@ workflow that starts with a phone call.
 ```
 .
 ├── .agent/skills/         # skills for coding sessions
+├── .github/workflows/     # CI: syntax check and pytest
 ├── docs/                  # competition goal and project plan
 ├── src/                   # the voice agent code
+│   ├── main.py            # FastAPI app, /health, /twiml, /ws
+│   ├── relay.py           # ConversationRelay message loop and reply shape
+│   ├── conversation.py    # one turn: prompt, model, history, fallback
+│   ├── twiml.py           # the <ConversationRelay> TwiML
+│   ├── session.py         # per-call state, keyed by Call SID
+│   ├── llm.py             # Gemini wrapper, timeout and tool loop
+│   ├── config.py          # settings from the environment
+│   ├── languages/         # language registry and spoken text rules
+│   └── tools/             # business tools: registry plus appointments
 ├── tests/                 # pytest suite, written before the code
 ├── reference-projects/    # third-party reference code, read-only
 ├── AGENTS.md              # rules for every session

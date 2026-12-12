@@ -2,7 +2,8 @@
 
 import xml.etree.ElementTree as ET
 
-from src import prompts, twiml
+from src import twiml
+from src.languages import prompts
 from src.config import Settings
 
 

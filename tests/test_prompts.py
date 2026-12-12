@@ -1,6 +1,6 @@
 """Tests for the voice prompt rules."""
 
-from src import prompts
+from src.languages import prompts
 
 
 def test_system_prompt_names_the_language():

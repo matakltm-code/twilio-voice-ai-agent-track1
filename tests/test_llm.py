@@ -104,6 +104,24 @@ def test_tool_loop_stops_after_max_rounds():
     assert len(client.calls) == 2
 
 
+def test_tool_dispatch_can_be_injected():
+    seen = []
+    client = FakeClient(
+        [
+            FakeResponse(function_calls=[FakeFunctionCall("check_availability", {"date": "2030-01-15"})]),
+            FakeResponse(text="We have nine open."),
+        ]
+    )
+
+    def dispatch(name, args):
+        seen.append((name, args))
+        return "nine"
+
+    llm = VoiceLLM(client=client, dispatch=dispatch)
+    assert ask(llm) == "We have nine open."
+    assert seen == [("check_availability", {"date": "2030-01-15"})]
+
+
 def test_history_is_sent_to_the_model():
     client = FakeClient([FakeResponse(text="ok")])
     llm = VoiceLLM(client=client)

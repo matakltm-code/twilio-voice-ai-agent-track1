@@ -1,6 +1,7 @@
 # Project Plan — Ethiopian Business Voice AI Agent (Track 1)
 
-Status: planning document. `src/` is still empty. No code is written yet.
+Status: the cycle 1 code is in `src/` and the module layout below is in place.
+The relay loop, spoken text rules and the tool registry now match this plan.
 
 Scope of this document: the target use case, the multilingual design, what we
 take from the two reference projects, and the phased roadmap.

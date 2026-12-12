@@ -1,43 +1,46 @@
-"""Spoken text rules: greeting, system prompt and fallback sentences."""
+"""Spoken text rules: greeting, system prompt and fallback sentences.
+
+Every sentence a caller hears lives here, next to the language registry. A new
+language needs its three sentences in `src/languages/__init__.py`; the wording
+rules below then work for it unchanged.
+"""
 
 from __future__ import annotations
 
-from src import languages
 from src.config import DEFAULT_BUSINESS_NAME
+from src.languages import DEFAULT_LANGUAGE, entry, is_supported, supported_codes
 
 
 def supported_languages() -> list[str]:
-    return languages.supported_codes()
+    return supported_codes()
 
 
-def greeting(language: str = languages.DEFAULT_LANGUAGE, business_name: str = DEFAULT_BUSINESS_NAME) -> str:
+def greeting(language: str = DEFAULT_LANGUAGE, business_name: str = DEFAULT_BUSINESS_NAME) -> str:
     """The first sentence the caller hears, in the given language."""
-    template = languages.entry(language)["greeting"]
+    template = entry(language)["greeting"]
     return template.format(business=_clean_business(business_name))
 
 
-def fallback_sentence(language: str = languages.DEFAULT_LANGUAGE) -> str:
+def fallback_sentence(language: str = DEFAULT_LANGUAGE) -> str:
     """One short sentence for a failed turn. The caller never hears silence."""
-    return languages.entry(language)["fallback"]
+    return entry(language)["fallback"]
 
 
-def repeat_sentence(language: str = languages.DEFAULT_LANGUAGE) -> str:
+def repeat_sentence(language: str = DEFAULT_LANGUAGE) -> str:
     """One short sentence for an empty or unheard turn."""
-    return languages.entry(language)["repeat"]
+    return entry(language)["repeat"]
 
 
 def build_system_prompt(
-    language: str = languages.DEFAULT_LANGUAGE,
+    language: str = DEFAULT_LANGUAGE,
     business_name: str = DEFAULT_BUSINESS_NAME,
 ) -> str:
     """The instruction block for the model. Voice rules live here."""
-    entry = languages.entry(language)
-    label = entry["label"]
-    code = language if languages.is_supported(language) else languages.DEFAULT_LANGUAGE
+    active = entry(language)
+    label = active["label"]
+    code = language if is_supported(language) else DEFAULT_LANGUAGE
     business = _clean_business(business_name)
-    languages_line = ", ".join(
-        f"{languages.entry(item)['label']} ({item})" for item in languages.supported_codes()
-    )
+    languages_line = ", ".join(f"{entry(item)['label']} ({item})" for item in supported_codes())
 
     return (
         f"You are the phone assistant for {business}, a small business in Ethiopia.\n"

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 from src import tools as business_tools
 from src.config import DEFAULT_MODEL, DEFAULT_TIMEOUT_SECONDS
@@ -29,13 +29,17 @@ class VoiceLLM:
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
         max_tool_rounds: int = MAX_TOOL_ROUNDS,
         tool_schemas: Iterable[dict] | None = None,
+        dispatch: Callable[[str, dict], str] | None = None,
     ) -> None:
         self._client = client
         self._api_key = os.environ.get("GEMINI_API_KEY", "") if api_key is _UNSET else api_key
         self.model = model
         self.timeout_seconds = timeout_seconds
         self.max_tool_rounds = max(1, int(max_tool_rounds))
-        self.tool_schemas = list(business_tools.TOOL_SCHEMAS if tool_schemas is None else tool_schemas)
+        self.tool_schemas = list(
+            business_tools.tool_schemas() if tool_schemas is None else tool_schemas
+        )
+        self._dispatch = dispatch or business_tools.dispatch
         self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="voice-llm")
         self._config: Any = None
 
@@ -137,7 +141,7 @@ class VoiceLLM:
 
         result_parts = []
         for call in calls:
-            result = business_tools.dispatch(call["name"], call["args"])
+            result = self._dispatch(call["name"], call["args"])
             result_parts.append(
                 types.Part.from_function_response(name=call["name"], response={"result": result})
             )
