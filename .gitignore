@@ -1,0 +1,34 @@
+# Local clones of reference repositories. Never commit these.
+# They have their own nested .git directories and are read-only reference material.
+reference-projects/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+service-account*.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+build/
+.next/
+
+# Editors and OS
+.DS_Store
+.vscode/
+.idea/
+
+# Logs and local data
+*.log
