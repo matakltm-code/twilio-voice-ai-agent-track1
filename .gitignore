@@ -1,6 +1,5 @@
-# Local clones of reference repositories. Never commit these.
-# They have their own nested .git directories and are read-only reference material.
-reference-projects/
+# Note: reference-projects/ is tracked on purpose. It holds read-only copies
+# of two public reference repositories. Do not edit those files.
 
 # Secrets
 .env
