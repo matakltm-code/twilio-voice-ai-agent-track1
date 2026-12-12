@@ -36,6 +36,30 @@ def switch_sentence(language: str = DEFAULT_LANGUAGE) -> str:
     return entry(language)["switched"]
 
 
+def sms_confirmation(
+    language: str = DEFAULT_LANGUAGE,
+    *,
+    name: str,
+    party_size: int,
+    day: str,
+    time: str,
+    reference: int,
+) -> str:
+    """The booking text message, in the language of the call.
+
+    The template is data in the language registry, next to the spoken
+    sentences, so a new language brings its own text message with it.
+    """
+    template = entry(language)["sms_confirmation"]
+    return template.format(
+        name=str(name).strip(),
+        party_size=int(party_size),
+        day=str(day).strip(),
+        time=str(time).strip(),
+        reference=int(reference),
+    )
+
+
 def unsupported_sentence() -> str:
     """English sentence that names the languages we do speak.
 

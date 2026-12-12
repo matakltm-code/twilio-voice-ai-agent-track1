@@ -51,8 +51,13 @@ class VoiceLLM:
         history: list[dict[str, str]],
         user_text: str,
         fallback: str,
+        language: str | None = None,
     ) -> str:
-        """Return the spoken answer, or the fallback sentence. Never raises."""
+        """Return the spoken answer, or the fallback sentence. Never raises.
+
+        `language` is handed to every tool, so a tool can answer in the
+        language of the call. A tool without that parameter ignores it.
+        """
         client = self._ensure_client()
         if client is None:
             return fallback
@@ -70,7 +75,7 @@ class VoiceLLM:
 
             calls = _function_calls(response)
             if calls:
-                self._append_tool_turn(contents, calls)
+                self._append_tool_turn(contents, calls, language)
                 continue
 
             text = (getattr(response, "text", None) or "").strip()
@@ -133,7 +138,9 @@ class VoiceLLM:
         contents.append(types.Content(role="user", parts=[types.Part(text=user_text)]))
         return contents
 
-    def _append_tool_turn(self, contents: list, calls: list) -> None:
+    def _append_tool_turn(
+        self, contents: list, calls: list, language: str | None = None
+    ) -> None:
         """Record the model's tool request and our tool result in the history."""
         from google.genai import types
 
@@ -145,7 +152,11 @@ class VoiceLLM:
 
         result_parts = []
         for call in calls:
-            result = self._dispatch(call["name"], call["args"])
+            args = dict(call["args"])
+            if language:
+                # The registry drops this for a tool that does not take it.
+                args.setdefault("language", language)
+            result = self._dispatch(call["name"], args)
             result_parts.append(
                 types.Part.from_function_response(name=call["name"], response={"result": result})
             )

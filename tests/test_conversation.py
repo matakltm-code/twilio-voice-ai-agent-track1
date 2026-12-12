@@ -14,9 +14,14 @@ class FakeLLM:
         self.error = error
         self.calls = []
 
-    def answer(self, *, system_prompt, history, user_text, fallback=""):
+    def answer(self, *, system_prompt, history, user_text, fallback="", language=None):
         self.calls.append(
-            {"system_prompt": system_prompt, "history": list(history), "user_text": user_text}
+            {
+                "system_prompt": system_prompt,
+                "history": list(history),
+                "user_text": user_text,
+                "language": language,
+            }
         )
         if self.error is not None:
             raise self.error
@@ -75,6 +80,12 @@ def test_switched_session_answers_with_the_amharic_prompt():
     assert "Amharic" in prompt
     assert "am-ET" in prompt
     assert reply == "We have nine in the morning open."
+
+
+def test_the_session_language_is_passed_to_the_model():
+    session = SessionStore().create("CA7", language="am-ET")
+    _, llm = turn(session, "ሰላም")
+    assert llm.calls[0]["language"] == "am-ET"
 
 
 def test_answer_logs_the_turn_duration_for_latency(caplog):

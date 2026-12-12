@@ -63,6 +63,33 @@ def test_switch_sentence_is_in_the_new_language():
     assert any("\u1200" <= char <= "\u137f" for char in text)
 
 
+def test_sms_confirmation_fills_the_booking_details():
+    text = prompts.sms_confirmation(
+        "en-US", name="Sara", party_size=2, day="2030-01-15", time="11:00", reference=7
+    )
+    assert "Sara" in text
+    assert "2030-01-15" in text
+    assert "11:00" in text
+    assert "7" in text
+    assert len(text) < 320
+
+
+def test_sms_confirmation_is_amharic_for_an_amharic_booking():
+    text = prompts.sms_confirmation(
+        "am-ET", name="Sara", party_size=2, day="2030-01-15", time="11:00", reference=7
+    )
+    assert any("\u1200" <= char <= "\u137f" for char in text)
+    assert "11:00" in text
+
+
+def test_sms_confirmation_for_an_unknown_language_is_english():
+    text = prompts.sms_confirmation(
+        "xx-XX", name="Sara", party_size=2, day="2030-01-15", time="11:00", reference=7
+    )
+    assert "Sara" in text
+    assert not any("\u1200" <= char <= "\u137f" for char in text)
+
+
 def test_unsupported_language_reply_names_both_languages():
     text = prompts.unsupported_sentence()
     assert "English" in text

@@ -127,6 +127,66 @@ def test_a_booking_refuses_a_past_day():
     assert appointments.store().count() == 0
 
 
+def test_the_text_is_english_for_an_english_call():
+    sender = FakeSender()
+    messaging.set_sms_sender(sender)
+    tools.book_appointment(DAY, "11:00", "Sara", 2, "+251911000111")
+    body = sender.sent[0]["body"]
+    assert "confirmed" in body
+    assert "Sara" in body
+    assert "11:00" in body
+
+
+def test_the_text_is_amharic_for_an_amharic_call():
+    sender = FakeSender()
+    messaging.set_sms_sender(sender)
+    tools.book_appointment(
+        DAY, "11:00", "Sara", 2, "+251911000111", language="am-ET"
+    )
+    body = sender.sent[0]["body"]
+    assert any("\u1200" <= char <= "\u137f" for char in body)
+    assert "confirmed" not in body
+    assert "11:00" in body
+    assert "2030-01-15" in body
+
+
+def test_an_unknown_language_gets_the_english_text():
+    sender = FakeSender()
+    messaging.set_sms_sender(sender)
+    tools.book_appointment(
+        DAY, "11:00", "Sara", 2, "+251911000111", language="xx-XX"
+    )
+    assert "confirmed" in sender.sent[0]["body"]
+
+
+def test_the_language_reaches_the_booking_through_dispatch():
+    sender = FakeSender()
+    messaging.set_sms_sender(sender)
+    tools.dispatch(
+        "book_appointment",
+        {
+            "date": DAY,
+            "time": "11:00",
+            "name": "Sara",
+            "party_size": 2,
+            "phone": "+251911000111",
+            "language": "am-ET",
+        },
+    )
+    assert any("\u1200" <= char <= "\u137f" for char in sender.sent[0]["body"])
+
+
+def test_a_tool_without_a_language_parameter_still_runs():
+    sender = FakeSender()
+    messaging.set_sms_sender(sender)
+    reply = tools.dispatch(
+        "send_sms",
+        {"phone": "+251911000111", "message": "Hello", "language": "am-ET"},
+    )
+    assert sender.sent == [{"to": "+251911000111", "body": "Hello"}]
+    assert isinstance(reply, str)
+
+
 def test_a_phone_is_optional_but_a_missing_one_is_spoken_about():
     sender = FakeSender()
     messaging.set_sms_sender(sender)

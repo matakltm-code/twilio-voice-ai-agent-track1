@@ -68,7 +68,10 @@ Without a key the agent still answers, with a short spoken fallback.
 Bookings go to `BOOKINGS_DB_PATH` (default `bookings.sqlite3`, gitignored).
 The confirmation text message needs `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`
 and `TWILIO_PHONE_NUMBER`. Without them the booking is still saved and the
-agent says it could not send the text.
+agent says it could not send the text. The text follows the language of the
+call: an Amharic call gets an Amharic text from the language registry. The
+Amharic wording is new and needs a native check, and no real text has been
+sent yet `[TO VERIFY IN LIVE TEST / DOCS]`.
 
 Agents and contributors: read [AGENTS.md](AGENTS.md) first. It holds the TDD
 rule, the read-only paths and the secret rules.

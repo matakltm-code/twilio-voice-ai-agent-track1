@@ -43,6 +43,7 @@ def answer(
             history=session.history,
             user_text=text,
             fallback=fallback,
+            language=language,
         )
     except Exception:  # noqa: BLE001 - keep the line alive
         logger.exception("answer failed for %s", session.call_sid)

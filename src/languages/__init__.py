@@ -25,6 +25,10 @@ LANGUAGES: dict[str, dict[str, str]] = {
         "fallback": "Sorry, I could not check that just now. Please leave your number and we will call you back.",
         "repeat": "Sorry, I did not hear you. Could you say that again?",
         "switched": "Okay, I will speak English. How can I help you?",
+        "sms_confirmation": (
+            "Your booking for {party_size} on {day} at {time} is confirmed, "
+            "{name}. Reference {reference}. Thank you for calling."
+        ),
         "tts_provider": "ElevenLabs",
         "voice": "21m00Tcm4TlvDq8ikWAM",  # [TO VERIFY IN LIVE TEST / DOCS] ElevenLabs voice
         "transcription_provider": "Deepgram",
@@ -36,6 +40,11 @@ LANGUAGES: dict[str, dict[str, str]] = {
         "fallback": "ይቅርታ፣ አሁን መረጃውን ማግኘት አልቻልኩም። ስልክ ቁጥርዎን ቢተዉ እንደገና እንደውላለን።",
         "repeat": "ይቅርታ፣ በደንብ አልሰማሁም። እባክዎ ደግመው ይናገሩ?",
         "switched": "እሺ፣ አሁን በአማርኛ እናገራለሁ። እንዴት ልርዳዎት?",
+        # Amharic wording: ask a native speaker to check it before the demo.
+        "sms_confirmation": (
+            "ቦታዎ ተይዟል። {name}፣ {party_size} ሰው፣ {day} ቀን {time} ሰዓት። "
+            "የማጣቀሻ ቁጥር {reference}። ስለጠሩን እናመሰግናለን።"
+        ),
         "tts_provider": "ElevenLabs",
         "voice": "21m00Tcm4TlvDq8ikWAM",  # [TO VERIFY IN LIVE TEST / DOCS] Amharic voice
         "transcription_provider": "Deepgram",

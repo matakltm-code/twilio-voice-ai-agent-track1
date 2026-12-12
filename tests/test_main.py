@@ -12,7 +12,7 @@ class FakeLLM:
         self.reply = reply
         self.calls = []
 
-    def answer(self, *, system_prompt, history, user_text, fallback=""):
+    def answer(self, *, system_prompt, history, user_text, fallback="", language=None):
         self.calls.append({"system_prompt": system_prompt, "user_text": user_text})
         return self.reply
 

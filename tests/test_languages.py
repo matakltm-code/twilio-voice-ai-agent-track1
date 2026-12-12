@@ -25,6 +25,7 @@ def test_every_entry_has_all_spoken_text_and_speech_settings():
             "fallback",
             "repeat",
             "switched",
+            "sms_confirmation",
             "tts_provider",
             "voice",
             "transcription_provider",

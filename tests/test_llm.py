@@ -128,6 +128,30 @@ def test_close_can_be_called_twice():
     llm.close()
 
 
+def test_the_turn_language_reaches_a_tool():
+    seen = []
+    client = FakeClient(
+        [
+            FakeResponse(function_calls=[FakeFunctionCall("book_appointment", {"date": "2030-01-15"})]),
+            FakeResponse(text="Booked."),
+        ]
+    )
+
+    def dispatch(name, args):
+        seen.append((name, args))
+        return "booked"
+
+    llm = VoiceLLM(client=client, dispatch=dispatch)
+    llm.answer(
+        system_prompt="be brief",
+        history=[],
+        user_text="book it",
+        fallback="sorry",
+        language="am-ET",
+    )
+    assert seen == [("book_appointment", {"date": "2030-01-15", "language": "am-ET"})]
+
+
 def test_history_is_sent_to_the_model():
     client = FakeClient([FakeResponse(text="ok")])
     llm = VoiceLLM(client=client)

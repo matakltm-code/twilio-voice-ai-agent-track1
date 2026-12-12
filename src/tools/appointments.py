@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from src import languages
+from src.languages import prompts
 from src.store import BookingStore
 from src.tools import messaging
 
@@ -114,8 +116,13 @@ def book_appointment(
     name: str = "",
     party_size: int = 1,
     phone: str = "",
+    language: str = languages.DEFAULT_LANGUAGE,
 ) -> str:
-    """Book one slot, save it and send a text. Returns one spoken sentence."""
+    """Book one slot, save it and send a text. Returns one spoken sentence.
+
+    `language` is the language of the call. The call flow fills it in, and the
+    confirmation text uses it, so an Amharic call gets an Amharic text.
+    """
     day = _parse_day(date)
     if day is None:
         return "Sorry, I did not catch the day. Please say it again, for example the fifteenth of January."
@@ -158,8 +165,14 @@ def book_appointment(
 
     sent = messaging.deliver(
         cleaned_phone,
-        f"Your booking for {size} on {day.isoformat()} at {slot} is confirmed. "
-        f"Reference {row['id']}. Thank you for calling.",
+        prompts.sms_confirmation(
+            languages.normalise(language),
+            name=who,
+            party_size=size,
+            day=day.isoformat(),
+            time=slot,
+            reference=row["id"],
+        ),
     )
     if not sent:
         return f"{spoken} I could not send the text message, but the booking is saved."
