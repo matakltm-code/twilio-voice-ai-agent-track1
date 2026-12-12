@@ -1,10 +1,13 @@
 # Project Plan — Ethiopian Business Voice AI Agent (Track 1)
 
-Status: cycles 1 and 2 are in `src/` and the module layout below is in place.
-The relay loop, spoken text rules and the tool registry match this plan. English
-and Amharic are live in the registry, one `<Language>` element per language is
-in the TwiML, and a caller can switch language by name. Every language switch
-message shape is still `[TO VERIFY IN LIVE TEST / DOCS]`.
+Status: cycles 1, 2 and the Cycle 3 code are in `src/` and the module layout
+below is in place. The relay loop, spoken text rules and the tool registry match
+this plan. English and Amharic are live in the registry, one `<Language>`
+element per language is in the TwiML, and a caller can switch language by name
+or by keypad digit. Cycle 3 added a SQLite booking store (`src/store.py`) and
+the tools `check_availability`, `book_appointment` and `send_sms`. Every
+language switch message shape, the `dtmf` message shape and the real text
+message are still `[TO VERIFY IN LIVE TEST / DOCS]`.
 
 Scope of this document: the target use case, the multilingual design, what we
 take from the two reference projects, and the phased roadmap.

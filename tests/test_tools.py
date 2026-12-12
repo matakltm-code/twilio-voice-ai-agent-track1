@@ -1,6 +1,26 @@
 """Tests for the business tools. Tools must never raise to the caller."""
 
+import pytest
+
 from src import tools
+from src.tools import appointments, messaging
+
+DAY = "2030-01-15"
+
+
+class FakeSender:
+    def __init__(self, error=None):
+        self.sent = []
+        self.error = error
+
+    def __call__(self, to, body):
+        self.sent.append({"to": to, "body": body})
+        if self.error is not None:
+            raise self.error
+
+
+# tests/conftest.py gives every test an empty store and a silent sender.
+# The booking tests below need a sender they can inspect, so they set their own.
 
 
 def test_check_availability_returns_slots():
@@ -50,6 +70,116 @@ def test_dispatch_unknown_tool_returns_safe_sentence():
 
 def test_dispatch_handles_none_args():
     assert isinstance(tools.dispatch("check_availability", None), str)
+
+
+def test_booking_tools_are_registered_with_schemas():
+    names = {schema["name"] for schema in tools.tool_schemas()}
+    assert {"check_availability", "book_appointment", "send_sms"} <= names
+
+
+def test_book_appointment_saves_the_row_and_sends_a_text():
+    sender = FakeSender()
+    messaging.set_sms_sender(sender)
+    reply = tools.book_appointment(DAY, "11:00", "Sara", 2, "+251911000111")
+    assert isinstance(reply, str)
+    assert "Sara" in reply
+    assert "11:00" in reply
+    assert "2030-01-15" in reply
+    assert appointments.store().count() == 1
+    assert len(sender.sent) == 1
+    assert sender.sent[0]["to"] == "+251911000111"
+    assert "11:00" in sender.sent[0]["body"]
+
+
+def test_a_booked_slot_is_no_longer_offered():
+    tools.book_appointment(DAY, "09:00", "Sara", 2, "+251911000111")
+    assert "09:00" not in tools.check_availability(DAY, 2)
+    assert "11:00" in tools.check_availability(DAY, 2)
+
+
+def test_a_taken_slot_cannot_be_booked_again():
+    tools.book_appointment(DAY, "09:00", "Sara", 2, "+251911000111")
+    reply = tools.book_appointment(DAY, "09:00", "Dawit", 1, "+251911000222")
+    assert isinstance(reply, str)
+    assert "Dawit" not in reply
+    assert "09:00" in reply
+    assert appointments.store().count() == 1
+
+
+def test_a_booking_needs_a_name():
+    reply = tools.book_appointment(DAY, "11:00", "  ", 2, "+251911000111")
+    assert isinstance(reply, str)
+    assert reply.strip()
+    assert appointments.store().count() == 0
+
+
+def test_a_booking_needs_a_time_we_offer():
+    for bad in ["", "10:30", "noon", None]:
+        reply = tools.book_appointment(DAY, bad, "Sara", 2, "+251911000111")
+        assert isinstance(reply, str)
+        assert reply.strip()
+        assert appointments.store().count() == 0
+
+
+def test_a_booking_refuses_a_past_day():
+    reply = tools.book_appointment("2000-01-01", "09:00", "Sara", 2, "+251911000111")
+    assert isinstance(reply, str)
+    assert appointments.store().count() == 0
+
+
+def test_a_phone_is_optional_but_a_missing_one_is_spoken_about():
+    sender = FakeSender()
+    messaging.set_sms_sender(sender)
+    reply = tools.book_appointment(DAY, "11:00", "Sara", 2, "")
+    assert appointments.store().count() == 1
+    assert sender.sent == []
+    assert "number" in reply.lower()
+
+
+def test_a_failed_text_does_not_lose_the_booking():
+    messaging.set_sms_sender(FakeSender(error=RuntimeError("carrier down")))
+    reply = tools.book_appointment(DAY, "11:00", "Sara", 2, "+251911000111")
+    assert appointments.store().count() == 1
+    assert "Sara" in reply
+    assert "carrier down" not in reply
+
+
+def test_book_appointment_is_reachable_through_dispatch():
+    reply = tools.dispatch(
+        "book_appointment",
+        {
+            "date": DAY,
+            "time": "14:00",
+            "name": "Sara",
+            "party_size": 2,
+            "phone": "+251911000111",
+        },
+    )
+    assert "14:00" in reply
+    assert appointments.store().count() == 1
+
+
+def test_a_broken_store_still_speaks_a_sentence():
+    class BrokenStore:
+        def book(self, **kwargs):
+            raise RuntimeError("disk on fire")
+
+        def taken_times(self, day):
+            raise RuntimeError("disk on fire")
+
+        def count(self):
+            return 0
+
+    appointments.use_store(BrokenStore())
+    booking = tools.dispatch(
+        "book_appointment", {"date": DAY, "time": "11:00", "name": "Sara"}
+    )
+    availability = tools.dispatch("check_availability", {"date": DAY})
+    for reply in (booking, availability):
+        assert isinstance(reply, str)
+        assert reply.strip()
+        assert "disk on fire" not in reply
+        assert "runtimeerror" not in reply.lower()
 
 
 def test_tool_schemas_are_valid():

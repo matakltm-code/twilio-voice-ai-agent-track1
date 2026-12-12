@@ -70,6 +70,7 @@ def build_system_prompt(
         "- Say the booking details back before you confirm them.\n"
         "\nBusiness rules:\n"
         f"- Use the tools for real data about {business}. Never invent prices, times, stock or policy.\n"
+        "- Check free times before you book, and book only a time the tool offered.\n"
         "- If a tool returns nothing useful, say you cannot check it and offer a callback.\n"
         "- Do not promise anything the tools did not confirm.\n"
         "- If the caller asks for a person, offer a callback and stop selling.\n"

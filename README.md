@@ -5,9 +5,11 @@ A real-time phone voice AI agent for the **Twilio Voice AI Hackathon**,
 holds a natural conversation, and does real work through tools
 (bookings, lookups, dispatch, SMS).
 
-Status: **Cycle 2 done (tests only).** `src/` holds a working ConversationRelay
-server with English and Amharic support and a test suite. A live phone call is
-not tested yet.
+Status: **Cycle 3 code done (tests only).** `src/` holds a working
+ConversationRelay server with English and Amharic support, a SQLite booking
+store, `check_availability`, `book_appointment` and `send_sms`. A live phone
+call is not tested yet, so no real booking, no real text message and no real
+Gemini answer has happened.
 
 The audit in [docs/architecture-audit.md](docs/architecture-audit.md) closed the
 small gaps: the agent cancels an answer when the caller speaks over it, a keypad
@@ -33,11 +35,11 @@ lists one `<Language>` element per supported language so Twilio can switch its
 speech provider mid-call.
 
 `src/` modules: `main.py` (FastAPI app and WebSocket loop), `relay.py` (relay
-messages and language switching), `conversation.py` (one turn), `twiml.py`,
-`config.py` (environment), `session.py` (per-call state by Call SID), `llm.py`
-(Gemini wrapper with a timeout), `languages/` (language registry and spoken
-text), `tools/` (business tools). See
-[docs/project-plan.md](docs/project-plan.md).
+messages, language switching and barge-in), `conversation.py` (one turn),
+`twiml.py`, `config.py` (environment), `session.py` (per-call state by Call
+SID), `store.py` (SQLite bookings), `llm.py` (Gemini wrapper with a timeout),
+`languages/` (language registry and spoken text), `tools/` (booking and SMS
+tools with a registry). See [docs/project-plan.md](docs/project-plan.md).
 
 ## Run the tests
 
@@ -62,6 +64,11 @@ cp .env.example .env      # then fill in the values
 The server needs `PUBLIC_BASE_URL` (or `TWILIO_APP_HOST`) and
 `GEMINI_API_KEY`. Point the Twilio number's voice webhook at `POST /twiml`.
 Without a key the agent still answers, with a short spoken fallback.
+
+Bookings go to `BOOKINGS_DB_PATH` (default `bookings.sqlite3`, gitignored).
+The confirmation text message needs `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`
+and `TWILIO_PHONE_NUMBER`. Without them the booking is still saved and the
+agent says it could not send the text.
 
 Agents and contributors: read [AGENTS.md](AGENTS.md) first. It holds the TDD
 rule, the read-only paths and the secret rules.
@@ -96,10 +103,11 @@ workflow that starts with a phone call.
 │   ├── conversation.py    # one turn: prompt, model, history, fallback
 │   ├── twiml.py           # the <ConversationRelay> TwiML
 │   ├── session.py         # per-call state, keyed by Call SID
+│   ├── store.py           # SQLite booking store
 │   ├── llm.py             # Gemini wrapper, timeout and tool loop
 │   ├── config.py          # settings from the environment
 │   ├── languages/         # language registry and spoken text rules
-│   └── tools/             # business tools: registry plus appointments
+│   └── tools/             # business tools: registry, appointments, messaging
 ├── tests/                 # pytest suite, written before the code
 ├── reference-projects/    # third-party reference code, read-only
 ├── AGENTS.md              # rules for every session
