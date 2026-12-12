@@ -1,0 +1,70 @@
+"""Settings for the voice agent. All values come from the environment."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from typing import Mapping
+
+DEFAULT_LANGUAGE = "en-US"
+DEFAULT_BUSINESS_NAME = "Habesha Services"
+DEFAULT_MODEL = "gemini-2.5-flash"  # [TO VERIFY IN LIVE TEST / DOCS] model name
+DEFAULT_TIMEOUT_SECONDS = 8.0
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Runtime configuration. Never hold real secrets in source."""
+
+    public_base_url: str = ""
+    business_name: str = DEFAULT_BUSINESS_NAME
+    default_language: str = DEFAULT_LANGUAGE
+    gemini_model: str = DEFAULT_MODEL
+    llm_timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS
+    gemini_api_key: str = ""
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] | None = None) -> "Settings":
+        source = os.environ if env is None else env
+
+        base = (source.get("PUBLIC_BASE_URL") or "").strip()
+        if not base:
+            host = (source.get("TWILIO_APP_HOST") or "").strip()
+            base = f"https://{host}" if host else ""
+        if base and "://" not in base:
+            base = f"https://{base}"
+        base = base.rstrip("/")
+
+        return cls(
+            public_base_url=base,
+            business_name=(source.get("BUSINESS_NAME") or "").strip() or DEFAULT_BUSINESS_NAME,
+            default_language=(source.get("DEFAULT_LANGUAGE") or "").strip() or DEFAULT_LANGUAGE,
+            gemini_model=(source.get("GEMINI_MODEL") or "").strip() or DEFAULT_MODEL,
+            llm_timeout_seconds=_positive_float(
+                source.get("LLM_TIMEOUT_SECONDS"), DEFAULT_TIMEOUT_SECONDS
+            ),
+            gemini_api_key=(source.get("GEMINI_API_KEY") or "").strip(),
+        )
+
+    def ws_url(self) -> str:
+        """The ConversationRelay WebSocket URL for this deployment."""
+        base = self.public_base_url.strip()
+        if not base:
+            raise ValueError(
+                "PUBLIC_BASE_URL (or TWILIO_APP_HOST) is not set, so the WebSocket URL is unknown."
+            )
+        if base.startswith("https://"):
+            return f"wss://{base[len('https://'):]}/ws"
+        if base.startswith("http://"):
+            return f"ws://{base[len('http://'):]}/ws"
+        if base.startswith("wss://") or base.startswith("ws://"):
+            return f"{base.rstrip('/')}/ws"
+        raise ValueError("PUBLIC_BASE_URL must start with https:// or http://.")
+
+
+def _positive_float(raw: str | None, default: float) -> float:
+    try:
+        value = float(str(raw).strip())
+    except (TypeError, ValueError):
+        return default
+    return value if value > 0 else default

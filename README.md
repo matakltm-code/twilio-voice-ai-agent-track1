@@ -5,7 +5,8 @@ A real-time phone voice AI agent for the **Twilio Voice AI Hackathon**,
 holds a natural conversation, and does real work through tools
 (bookings, lookups, dispatch, SMS).
 
-Status: **scaffolding only.** `src/` is empty. The app code is not written yet.
+Status: **Cycle 1 done.** `src/` holds a working ConversationRelay server with a
+test suite. A live phone call is not tested yet.
 
 ## Documentation
 
@@ -15,13 +16,37 @@ Project documents live in [`docs/`](docs):
 | --- | --- |
 | [competition-goal.md](docs/competition-goal.md) | Hackathon timeline, prizes, Track 1 goal, submission requirements, judging criteria |
 | [project-plan.md](docs/project-plan.md) | Ethiopian business voice agent: target use case, English and Amharic language design, what we take from each reference project, phased roadmap |
+| [AGENTS.md](AGENTS.md) | Rules for coding sessions: TDD with `pytest`, read-only paths, secret safety, fact tags |
 
 Target market: Ethiopian businesses. The agent answers in **English and
 Amharic**, and the language list is data, so more languages can be added
-later. Planned `src/` modules: `main.py` (FastAPI app), `twiml.py`,
-`session.py` (per-call state by Call SID), `llm.py`, `relay.py` (WebSocket
-messages), `tools.py` (booking, lookup, SMS), `prompts.py` and
-`languages.py`. See [docs/project-plan.md](docs/project-plan.md).
+later. `src/` modules: `main.py` (FastAPI app and WebSocket loop), `twiml.py`,
+`config.py` (environment), `session.py` (per-call state by Call SID), `llm.py`
+(Gemini wrapper with a timeout), `tools.py` (business tools), `prompts.py`,
+`languages.py` (language registry). See
+[docs/project-plan.md](docs/project-plan.md).
+
+## Run the tests
+
+```
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest -q
+```
+
+## Run the server
+
+```
+cp .env.example .env      # then fill in the values
+.venv/bin/uvicorn src.main:app --reload --port 8000
+```
+
+The server needs `PUBLIC_BASE_URL` (or `TWILIO_APP_HOST`) and
+`GEMINI_API_KEY`. Point the Twilio number's voice webhook at `POST /twiml`.
+Without a key the agent still answers, with a short spoken fallback.
+
+Agents and contributors: read [AGENTS.md](AGENTS.md) first. It holds the TDD
+rule, the read-only paths and the secret rules.
 
 The reference summary PDF is in the docs folder:
 [TWILIO VOICE AI HACKATHON.pdf](docs/TWILIO%20VOICE%20AI%20HACKATHON.pdf).
@@ -44,9 +69,14 @@ workflow that starts with a phone call.
 
 ```
 .
-├── docs/                  # competition goal
-├── src/                   # the voice agent code (empty for now)
+├── .agent/skills/         # skills for coding sessions
+├── docs/                  # competition goal and project plan
+├── src/                   # the voice agent code
+├── tests/                 # pytest suite, written before the code
 ├── reference-projects/    # third-party reference code, read-only
+├── AGENTS.md              # rules for every session
+├── requirements.txt
+├── .env.example           # names only, no real values
 ├── LICENSE                # MIT
 └── README.md
 ```

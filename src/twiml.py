@@ -1,0 +1,41 @@
+"""The TwiML that connects a call to ConversationRelay."""
+
+from __future__ import annotations
+
+from xml.sax.saxutils import quoteattr
+
+from src import languages, prompts
+from src.config import Settings
+
+
+def build_twiml(settings: Settings | None = None) -> str:
+    """Return the TwiML for an inbound call.
+
+    The WebSocket URL comes from settings, so the same code runs on ngrok, a
+    tunnel or Cloud Run without edits. Raises ValueError when no base URL is
+    configured; the caller must turn that into a clear server error.
+    """
+    settings = settings or Settings.from_env()
+    url = settings.ws_url()
+
+    code = languages.normalise(settings.default_language)
+    entry = languages.entry(code)
+    greeting = prompts.greeting(code, settings.business_name)
+
+    attributes = {
+        "url": url,
+        "welcomeGreeting": greeting,
+        "welcomeGreetingInterruptible": "any",
+        "language": code,
+        "ttsProvider": entry["tts_provider"],
+        "voice": entry["voice"],
+        "transcriptionProvider": entry["transcription_provider"],
+    }
+    rendered = " ".join(f"{name}={quoteattr(value)}" for name, value in attributes.items())
+
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        "<Response><Connect>"
+        f"<ConversationRelay {rendered} />"
+        "</Connect></Response>"
+    )

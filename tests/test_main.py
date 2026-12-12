@@ -1,0 +1,114 @@
+"""Tests for the FastAPI app: health, TwiML and the ConversationRelay socket."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from src.main import create_app
+from src.config import Settings
+
+
+class FakeLLM:
+    def __init__(self, reply="We have nine in the morning open."):
+        self.reply = reply
+        self.calls = []
+
+    def answer(self, *, system_prompt, history, user_text, fallback=""):
+        self.calls.append({"system_prompt": system_prompt, "user_text": user_text})
+        return self.reply
+
+
+@pytest.fixture()
+def app():
+    return create_app(
+        settings=Settings.from_env({"PUBLIC_BASE_URL": "https://voice.example.com"}),
+        llm_factory=lambda: FakeLLM(),
+    )
+
+
+@pytest.fixture()
+def client(app):
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def test_health(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+def test_twiml_returns_xml(client):
+    response = client.post("/twiml", data={"CallSid": "CA1", "From": "+100", "To": "+200"})
+    assert response.status_code == 200
+    assert "xml" in response.headers["content-type"]
+    assert "<ConversationRelay" in response.text
+    assert "wss://voice.example.com/ws" in response.text
+
+
+def test_twiml_returns_500_when_url_is_missing():
+    app = create_app(settings=Settings.from_env({}), llm_factory=lambda: FakeLLM())
+    with TestClient(app) as test_client:
+        response = test_client.post("/twiml", data={"CallSid": "CA1"})
+        assert response.status_code == 500
+
+
+def test_socket_setup_prompt_and_cleanup(app):
+    with TestClient(app) as test_client:
+        with test_client.websocket_connect("/ws") as ws:
+            ws.send_json({"type": "setup", "callSid": "CA1", "from": "+100", "to": "+200"})
+            ws.send_json({"type": "prompt", "voicePrompt": "Do you have a table?"})
+            data = ws.receive_json()
+            assert data["type"] == "text"
+            assert data["token"] == "We have nine in the morning open."
+            assert data["last"] is True
+            assert data["lang"] == "en-US"
+            assert app.state.sessions.active_count() == 1
+    assert app.state.sessions.active_count() == 0
+
+
+def test_socket_prompt_without_setup_still_answers(app):
+    with TestClient(app) as test_client:
+        with test_client.websocket_connect("/ws") as ws:
+            ws.send_json({"type": "prompt", "voicePrompt": "hello"})
+            data = ws.receive_json()
+            assert data["type"] == "text"
+            assert data["token"]
+
+
+def test_interrupt_does_not_break_the_socket(app):
+    with TestClient(app) as test_client:
+        with test_client.websocket_connect("/ws") as ws:
+            ws.send_json({"type": "setup", "callSid": "CA9"})
+            ws.send_json({"type": "interrupt", "utteranceUntilInterrupt": "hello"})
+            ws.send_json({"type": "prompt", "voicePrompt": "again"})
+            data = ws.receive_json()
+            assert data["type"] == "text"
+
+
+def test_unknown_message_type_is_ignored(app):
+    with TestClient(app) as test_client:
+        with test_client.websocket_connect("/ws") as ws:
+            ws.send_json({"type": "dtmf", "digit": "1"})
+            ws.send_json({"type": "prompt", "voicePrompt": "hi"})
+            data = ws.receive_json()
+            assert data["type"] == "text"
+
+
+def test_empty_prompt_gets_a_short_reply(app):
+    with TestClient(app) as test_client:
+        with test_client.websocket_connect("/ws") as ws:
+            ws.send_json({"type": "setup", "callSid": "CA3"})
+            ws.send_json({"type": "prompt", "voicePrompt": ""})
+            data = ws.receive_json()
+            assert data["type"] == "text"
+            assert data["token"].strip()
+
+
+def test_llm_failure_returns_fallback_text(app):
+    app.state.llm_factory = lambda: (_ for _ in ()).throw(RuntimeError("boom"))
+    with TestClient(app) as test_client:
+        with test_client.websocket_connect("/ws") as ws:
+            ws.send_json({"type": "prompt", "voicePrompt": "hello"})
+            data = ws.receive_json()
+            assert data["type"] == "text"
+            assert data["token"].strip()

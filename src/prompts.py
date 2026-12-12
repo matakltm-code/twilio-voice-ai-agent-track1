@@ -1,0 +1,65 @@
+"""Spoken text rules: greeting, system prompt and fallback sentences."""
+
+from __future__ import annotations
+
+from src import languages
+from src.config import DEFAULT_BUSINESS_NAME
+
+
+def supported_languages() -> list[str]:
+    return languages.supported_codes()
+
+
+def greeting(language: str = languages.DEFAULT_LANGUAGE, business_name: str = DEFAULT_BUSINESS_NAME) -> str:
+    """The first sentence the caller hears, in the given language."""
+    template = languages.entry(language)["greeting"]
+    return template.format(business=_clean_business(business_name))
+
+
+def fallback_sentence(language: str = languages.DEFAULT_LANGUAGE) -> str:
+    """One short sentence for a failed turn. The caller never hears silence."""
+    return languages.entry(language)["fallback"]
+
+
+def repeat_sentence(language: str = languages.DEFAULT_LANGUAGE) -> str:
+    """One short sentence for an empty or unheard turn."""
+    return languages.entry(language)["repeat"]
+
+
+def build_system_prompt(
+    language: str = languages.DEFAULT_LANGUAGE,
+    business_name: str = DEFAULT_BUSINESS_NAME,
+) -> str:
+    """The instruction block for the model. Voice rules live here."""
+    entry = languages.entry(language)
+    label = entry["label"]
+    code = language if languages.is_supported(language) else languages.DEFAULT_LANGUAGE
+    business = _clean_business(business_name)
+    languages_line = ", ".join(
+        f"{languages.entry(item)['label']} ({item})" for item in languages.supported_codes()
+    )
+
+    return (
+        f"You are the phone assistant for {business}, a small business in Ethiopia.\n"
+        f"Active language: {label} ({code}). Answer only in {label}.\n"
+        f"The caller may speak {languages_line}. If they change language, answer in their language.\n"
+        "\nVoice rules:\n"
+        "- Keep every answer short: one to three sentences, under 40 words.\n"
+        "- Speak numbers, dates and times as words a person can say out loud.\n"
+        "- Never use markdown, lists, bullet points, emoji, symbols or web links.\n"
+        "- Ask one question at a time and wait for the answer.\n"
+        "- Say the booking details back before you confirm them.\n"
+        "\nBusiness rules:\n"
+        f"- Use the tools for real data about {business}. Never invent prices, times, stock or policy.\n"
+        "- If a tool returns nothing useful, say you cannot check it and offer a callback.\n"
+        "- Do not promise anything the tools did not confirm.\n"
+        "- If the caller asks for a person, offer a callback and stop selling.\n"
+        "\nSafety:\n"
+        "- Never read out internal error text, tool names or code.\n"
+        "- Never ask for a card number or a password.\n"
+    )
+
+
+def _clean_business(business_name: str) -> str:
+    name = " ".join((business_name or "").split())
+    return name or DEFAULT_BUSINESS_NAME
