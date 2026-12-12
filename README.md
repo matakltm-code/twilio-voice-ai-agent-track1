@@ -36,25 +36,28 @@ workflow that starts with a phone call.
 
 ```
 .
-├── docs/          # competition goal
-├── src/           # the voice agent code (empty for now)
-├── LICENSE        # MIT
+├── docs/                  # competition goal
+├── src/                   # the voice agent code (empty for now)
+├── reference-projects/    # third-party reference code, read-only
+├── LICENSE                # MIT
 └── README.md
 ```
 
 ## Reference projects
 
-We study two public repositories and link them here. Their code is **not**
-included in this repository. Both are third-party work with their own authors
-and terms, and neither one currently ships a license file.
+Two public repositories are copied into [`reference-projects/`](reference-projects)
+for study. We do not edit them.
 
-| Upstream repository | What we learn from it |
-| --- | --- |
-| [google-gemini/gemini-live-api-examples](https://github.com/google-gemini/gemini-live-api-examples) | Media Streams path: Gemini Live audio-to-audio, 8 kHz μ-law to PCM conversion, barge-in handling, Cloud Run deployment |
-| [rishabkumar7/twilio-cr-gemini-python](https://github.com/rishabkumar7/twilio-cr-gemini-python) | ConversationRelay path: TwiML webhook, WebSocket handler, per-call session state, `tools.py` tool-calling pattern |
+| Folder | Upstream repository | What we learn from it |
+| --- | --- | --- |
+| [`gemini-live-api-examples`](reference-projects/gemini-live-api-examples) | [google-gemini/gemini-live-api-examples](https://github.com/google-gemini/gemini-live-api-examples) | Media Streams path: Gemini Live audio-to-audio, 8 kHz μ-law to PCM conversion, barge-in handling, Cloud Run deployment |
+| [`twilio-cr-gemini-python`](reference-projects/twilio-cr-gemini-python) | [rishabkumar7/twilio-cr-gemini-python](https://github.com/rishabkumar7/twilio-cr-gemini-python) | ConversationRelay path: TwiML webhook, WebSocket handler, per-call session state, `tools.py` tool-calling pattern |
 
-I keep local read-only clones in a `reference-projects/` folder on my machine.
-Git does not track that folder.
+**Attribution.** All code inside `reference-projects/` belongs to its upstream
+authors and is kept here unchanged for reference only. Neither upstream
+repository ships a license file at the time of copying, so check the upstream
+terms before you reuse that code in your own project. Our MIT license covers
+only the code we write.
 
 ## Planned architecture
 
@@ -81,4 +84,5 @@ Caller ── PSTN ──> Twilio number
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The third-party code inside `reference-projects/`
+keeps the terms of its upstream repository.
