@@ -1,6 +1,3 @@
-# Note: reference-projects/ is tracked on purpose. It holds read-only copies
-# of two public reference repositories. Do not edit those files.
-
 # Secrets
 .env
 .env.*

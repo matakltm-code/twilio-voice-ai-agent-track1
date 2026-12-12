@@ -1,7 +1,0 @@
-fastapi
-uvicorn
-google-genai>=3.2.0
-websockets
-python-dotenv
-python-multipart
-twilio

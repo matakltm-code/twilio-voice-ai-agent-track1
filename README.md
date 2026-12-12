@@ -9,12 +9,14 @@ Status: **scaffolding only.** `src/` is empty. The app code is not written yet.
 
 ## Documentation
 
-All project documents live in [`docs/`](docs):
+Project documents live in [`docs/`](docs):
 
 | Document | What it covers |
 | --- | --- |
 | [competition-goal.md](docs/competition-goal.md) | Hackathon timeline, prizes, Track 1 goal, submission requirements, judging criteria |
-| [TWILIO VOICE AI HACKATHON.pdf](docs/TWILIO%20VOICE%20AI%20HACKATHON.pdf) | Reference summary of the two source videos and the recommended architecture |
+
+The reference summary PDF (`TWILIO VOICE AI HACKATHON.pdf`) is not in this
+repository yet. It will be added to `docs/` before submission.
 
 ## Goal (from the official Devpost page)
 
@@ -34,22 +36,25 @@ workflow that starts with a phone call.
 
 ```
 .
-├── docs/                  # competition goal + reference summary PDF
-├── src/                   # the voice agent code (empty for now)
-├── reference-projects/    # third-party reference code, read-only
-├── LICENSE                # MIT
+├── docs/          # competition goal
+├── src/           # the voice agent code (empty for now)
+├── LICENSE        # MIT
 └── README.md
 ```
 
-### `reference-projects/`
+## Reference projects
 
-Two public repositories are copied here for reference only. They are
-third-party code with their own licenses and authors. We do not edit them.
+We study two public repositories and link them here. Their code is **not**
+included in this repository. Both are third-party work with their own authors
+and terms, and neither one currently ships a license file.
 
-| Folder | Upstream | Contribution |
-| --- | --- | --- |
-| [`gemini-live-api-examples`](reference-projects/gemini-live-api-examples) | [google-gemini/gemini-live-api-examples](https://github.com/google-gemini/gemini-live-api-examples) | Media Streams path: Gemini Live audio-to-audio, 8 kHz μ-law to PCM conversion, barge-in, Cloud Run deployment |
-| [`twilio-cr-gemini-python`](reference-projects/twilio-cr-gemini-python) | [rishabkumar7/twilio-cr-gemini-python](https://github.com/rishabkumar7/twilio-cr-gemini-python) | ConversationRelay path: TwiML webhook, WebSocket handler, per-call session state, `tools.py` pattern |
+| Upstream repository | What we learn from it |
+| --- | --- |
+| [google-gemini/gemini-live-api-examples](https://github.com/google-gemini/gemini-live-api-examples) | Media Streams path: Gemini Live audio-to-audio, 8 kHz μ-law to PCM conversion, barge-in handling, Cloud Run deployment |
+| [rishabkumar7/twilio-cr-gemini-python](https://github.com/rishabkumar7/twilio-cr-gemini-python) | ConversationRelay path: TwiML webhook, WebSocket handler, per-call session state, `tools.py` tool-calling pattern |
+
+I keep local read-only clones in a `reference-projects/` folder on my machine.
+Git does not track that folder.
 
 ## Planned architecture
 
@@ -76,5 +81,4 @@ Caller ── PSTN ──> Twilio number
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Code inside `reference-projects/` keeps the
-license of its upstream repository.
+MIT. See [LICENSE](LICENSE).
