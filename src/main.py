@@ -7,12 +7,13 @@ one turn of dialogue in `src/conversation.py`.
 from __future__ import annotations
 
 import logging
+import time
 from typing import Callable
 
 from fastapi import FastAPI, Request, WebSocket
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
-from src import relay
+from src import relay, status_page
 from src.config import Settings, load_env
 from src.llm import VoiceLLM
 from src.readiness import report as readiness_report
@@ -35,6 +36,33 @@ def create_app(
     app.state.settings = settings
     app.state.sessions = SessionStore()
     app.state.llm_factory = llm_factory or _default_llm_factory(settings)
+    app.state.started_at = time.monotonic()
+
+    @app.get("/")
+    async def status() -> HTMLResponse:
+        """A small page a person can open in a browser.
+
+        It reads the same readiness report as `/ready`, so the two cannot
+        disagree. Names only: it never shows a secret value.
+        """
+        return HTMLResponse(
+            status_page.render(
+                app.state.settings,
+                active_calls=app.state.sessions.active_count(),
+                uptime_seconds=time.monotonic() - app.state.started_at,
+            )
+        )
+
+    @app.get("/status.json")
+    async def status_json() -> JSONResponse:
+        """The same facts as the page, for a script or a monitor."""
+        return JSONResponse(
+            status_page.summary(
+                app.state.settings,
+                active_calls=app.state.sessions.active_count(),
+                uptime_seconds=time.monotonic() - app.state.started_at,
+            )
+        )
 
     @app.get("/health")
     async def health() -> JSONResponse:
