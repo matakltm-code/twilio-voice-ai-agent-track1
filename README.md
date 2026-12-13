@@ -28,6 +28,7 @@ Project documents live in [`docs/`](docs):
 | [project-plan.md](docs/project-plan.md) | Ethiopian business voice agent: target use case, English and Amharic language design, what we take from each reference project, phased roadmap |
 | [deployment-and-live-testing.md](docs/deployment-and-live-testing.md) | Container build, host setup, Twilio webhook, the live-call checklist for every open `[TO VERIFY]` item, and demo recording prep |
 | [submission-notes.md](docs/submission-notes.md) | Track 1 overview, architecture, what is verified and what is not, and the pre-submission checklist |
+| [after-real-call-test-use-this-prompt.md](docs/after-real-call-test-use-this-prompt.md) | The prompt to give a session after a real Twilio call, with slots for the live notes |
 | [AGENTS.md](AGENTS.md) | Rules for coding sessions: TDD with `pytest`, read-only paths, secret safety, fact tags |
 
 Target market: Ethiopian businesses. The agent answers in **English and
