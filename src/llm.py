@@ -6,6 +6,7 @@ returns the caller's fallback sentence instead of silence.
 
 from __future__ import annotations
 
+import logging
 import os
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from typing import Any, Callable, Iterable
@@ -13,8 +14,11 @@ from typing import Any, Callable, Iterable
 from src import tools as business_tools
 from src.config import DEFAULT_MODEL, DEFAULT_TIMEOUT_SECONDS
 
+logger = logging.getLogger("voice-agent")
+
 _UNSET = object()
 MAX_TOOL_ROUNDS = 3
+ToolNote = Callable[[str, str], None]
 
 
 class VoiceLLM:
@@ -52,11 +56,17 @@ class VoiceLLM:
         user_text: str,
         fallback: str,
         language: str | None = None,
+        on_tool_result: ToolNote | None = None,
+        should_stop: Callable[[], bool] | None = None,
     ) -> str:
         """Return the spoken answer, or the fallback sentence. Never raises.
 
         `language` is handed to every tool, so a tool can answer in the
         language of the call. A tool without that parameter ignores it.
+        `on_tool_result` receives each tool name and its sentence, so the
+        caller can keep a short note in the call history. `should_stop` is
+        asked before the model call and before a tool runs; when it is True
+        the turn answers with the fallback and runs no tool.
         """
         client = self._ensure_client()
         if client is None:
@@ -69,13 +79,17 @@ class VoiceLLM:
             return fallback
 
         for _ in range(self.max_tool_rounds):
+            if _stopped(should_stop):
+                return fallback
             response = self._generate(client, contents, config)
             if response is None:
                 return fallback
 
             calls = _function_calls(response)
             if calls:
-                self._append_tool_turn(contents, calls, language)
+                if _stopped(should_stop):
+                    return fallback
+                self._append_tool_turn(contents, calls, language, on_tool_result)
                 continue
 
             text = (getattr(response, "text", None) or "").strip()
@@ -131,15 +145,23 @@ class VoiceLLM:
 
         contents: list = []
         for turn in history:
-            role = "model" if turn.get("role") in {"model", "assistant"} else "user"
+            stored = str(turn.get("role") or "")
+            role = "model" if stored in {"model", "assistant"} else "user"
             text = str(turn.get("text") or "")
+            if stored == "tool" and text:
+                # A short note about an earlier tool outcome, not caller speech.
+                text = f"Tool result: {text}"
             if text:
                 contents.append(types.Content(role=role, parts=[types.Part(text=text)]))
         contents.append(types.Content(role="user", parts=[types.Part(text=user_text)]))
         return contents
 
     def _append_tool_turn(
-        self, contents: list, calls: list, language: str | None = None
+        self,
+        contents: list,
+        calls: list,
+        language: str | None = None,
+        on_tool_result: ToolNote | None = None,
     ) -> None:
         """Record the model's tool request and our tool result in the history."""
         from google.genai import types
@@ -157,10 +179,30 @@ class VoiceLLM:
                 # The registry drops this for a tool that does not take it.
                 args.setdefault("language", language)
             result = self._dispatch(call["name"], args)
+            _notify_tool_result(on_tool_result, call["name"], result)
             result_parts.append(
                 types.Part.from_function_response(name=call["name"], response={"result": result})
             )
         contents.append(types.Content(role="user", parts=result_parts))
+
+
+def _stopped(should_stop: Callable[[], bool] | None) -> bool:
+    """Ask the turn owner (the call session) whether to stop now."""
+    if should_stop is None:
+        return False
+    try:
+        return bool(should_stop())
+    except Exception:  # noqa: BLE001 - a broken check must not break the call
+        return False
+
+
+def _notify_tool_result(callback: ToolNote | None, name: str, result: str) -> None:
+    if callback is None:
+        return
+    try:
+        callback(name, result)
+    except Exception:  # noqa: BLE001 - a note must not break the turn
+        logger.warning("tool note failed for %s", name, exc_info=True)
 
 
 def _function_calls(response: Any) -> list[dict]:

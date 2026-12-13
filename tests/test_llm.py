@@ -3,6 +3,7 @@
 import time
 
 from src.llm import VoiceLLM
+from src.tools import appointments, messaging
 
 
 class FakeResponse:
@@ -164,3 +165,119 @@ def test_history_is_sent_to_the_model():
     contents = client.calls[0]["contents"]
     assert "now" in str(contents)
     assert "earlier" in str(contents)
+
+
+def test_tool_results_are_reported_to_the_turn():
+    seen = []
+    client = FakeClient(
+        [
+            FakeResponse(
+                function_calls=[FakeFunctionCall("book_appointment", {"date": "2030-01-15"})]
+            ),
+            FakeResponse(text="Booked."),
+        ]
+    )
+    llm = VoiceLLM(client=client, dispatch=lambda name, args: "Okay, I booked Sara for two.")
+    llm.answer(
+        system_prompt="be brief",
+        history=[],
+        user_text="book it",
+        fallback="sorry",
+        on_tool_result=lambda name, result: seen.append((name, result)),
+    )
+    assert seen == [("book_appointment", "Okay, I booked Sara for two.")]
+
+
+def test_a_stopped_turn_does_not_run_a_tool():
+    seen = []
+    client = FakeClient(
+        [
+            FakeResponse(
+                function_calls=[FakeFunctionCall("check_availability", {"date": "2030-01-15"})]
+            )
+        ]
+    )
+
+    def dispatch(name, args):
+        seen.append(name)
+        return "nine"
+
+    llm = VoiceLLM(client=client, dispatch=dispatch)
+    reply = llm.answer(
+        system_prompt="be brief",
+        history=[],
+        user_text="hello",
+        fallback="Sorry, I could not answer.",
+        should_stop=lambda: True,
+    )
+    assert reply == "Sorry, I could not answer."
+    assert seen == []
+    assert client.calls == []
+
+
+def test_tool_notes_from_earlier_turns_reach_the_model():
+    client = FakeClient([FakeResponse(text="You booked eleven.")])
+    llm = VoiceLLM(client=client)
+    llm.answer(
+        system_prompt="be brief",
+        history=[{"role": "tool", "text": "book_appointment: I booked Sara at 11:00."}],
+        user_text="what did I book?",
+        fallback="sorry",
+    )
+    contents = str(client.calls[0]["contents"])
+    assert "Tool result: book_appointment: I booked Sara at 11:00." in contents
+
+
+class FakeSender:
+    def __init__(self):
+        self.sent = []
+
+    def __call__(self, to, body):
+        self.sent.append({"to": to, "body": body})
+
+
+def test_a_full_booking_flow_books_a_slot_and_sends_one_text():
+    sender = FakeSender()
+    messaging.set_sms_sender(sender)
+    client = FakeClient(
+        [
+            FakeResponse(
+                function_calls=[
+                    FakeFunctionCall(
+                        "check_availability", {"date": "2030-01-15", "party_size": 2}
+                    )
+                ]
+            ),
+            FakeResponse(
+                function_calls=[
+                    FakeFunctionCall(
+                        "book_appointment",
+                        {
+                            "date": "2030-01-15",
+                            "time": "11:00",
+                            "name": "Sara",
+                            "party_size": 2,
+                            "phone": "+251911000111",
+                        },
+                    )
+                ]
+            ),
+            FakeResponse(text="I booked you for eleven."),
+        ]
+    )
+    notes = []
+    llm = VoiceLLM(client=client)
+    reply = llm.answer(
+        system_prompt="be brief",
+        history=[],
+        user_text="Book Sara for two at eleven.",
+        fallback="sorry",
+        language="en-US",
+        on_tool_result=lambda name, result: notes.append((name, result)),
+    )
+    assert reply == "I booked you for eleven."
+    assert appointments.store().count() == 1
+    assert sender.sent[0]["to"] == "+251911000111"
+    assert "11:00" in sender.sent[0]["body"]
+    assert [name for name, _ in notes] == ["check_availability", "book_appointment"]
+    assert "09:00" in notes[0][1]

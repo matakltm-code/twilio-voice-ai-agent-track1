@@ -13,7 +13,7 @@ from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
 from src import relay
-from src.config import Settings
+from src.config import Settings, load_env
 from src.llm import VoiceLLM
 from src.session import SessionStore
 from src.twiml import build_twiml
@@ -29,7 +29,7 @@ def create_app(
     llm_factory: LLMFactory | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass fakes here instead of patching globals."""
-    settings = settings or Settings.from_env()
+    settings = settings or _settings_from_environment()
     app = FastAPI(title="Twilio Voice AI Agent", version="0.1.0")
     app.state.settings = settings
     app.state.sessions = SessionStore()
@@ -60,6 +60,16 @@ def create_app(
         )
 
     return app
+
+
+def _settings_from_environment() -> Settings:
+    """Read `.env` once at startup, then build settings.
+
+    Real environment values win over the file, and an injected `Settings`
+    (tests) skips this path completely. `Settings.from_env` stays pure.
+    """
+    load_env()
+    return Settings.from_env()
 
 
 def _default_llm_factory(settings: Settings) -> LLMFactory:

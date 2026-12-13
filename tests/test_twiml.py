@@ -92,3 +92,10 @@ def test_unknown_default_language_falls_back_to_english():
     xml = build(PUBLIC_BASE_URL="https://voice.example.com", DEFAULT_LANGUAGE="xx-XX")
     relay = ET.fromstring(xml).find("./Connect/ConversationRelay")
     assert relay.get("language") == "en-US"
+
+
+def test_dtmf_detection_is_enabled_for_keypad_language_choice():
+    # [TO VERIFY IN LIVE TEST / DOCS] exact attribute name and value.
+    xml = build(PUBLIC_BASE_URL="https://voice.example.com")
+    relay = ET.fromstring(xml).find("./Connect/ConversationRelay")
+    assert relay.get("dtmfDetection") == "true"

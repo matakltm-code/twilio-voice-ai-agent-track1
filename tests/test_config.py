@@ -1,7 +1,10 @@
 """Tests for settings loading and the public URL rules."""
 
+import os
+
 import pytest
 
+from src import config
 from src.config import Settings
 
 
@@ -74,3 +77,30 @@ def test_bad_session_max_age_falls_back_to_default():
 def test_bad_timeout_falls_back_to_default():
     settings = Settings.from_env({"LLM_TIMEOUT_SECONDS": "not-a-number"})
     assert settings.llm_timeout_seconds == Settings().llm_timeout_seconds
+
+
+def test_load_env_reads_the_file_without_overriding_the_environment(tmp_path, monkeypatch):
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "GEMINI_API_KEY=from-file\nBUSINESS_NAME=File Business\n", encoding="utf-8"
+    )
+    monkeypatch.setenv("GEMINI_API_KEY", "from-shell")
+    monkeypatch.delenv("BUSINESS_NAME", raising=False)
+
+    assert config.load_env(env_file) is True
+    assert os.environ["GEMINI_API_KEY"] == "from-shell"
+    assert Settings.from_env().business_name == "File Business"
+
+
+def test_load_env_returns_false_for_a_missing_file(tmp_path):
+    assert config.load_env(tmp_path / "missing.env") is False
+
+
+def test_explicit_mapping_wins_over_a_loaded_file(tmp_path, monkeypatch):
+    env_file = tmp_path / ".env"
+    env_file.write_text("BUSINESS_NAME=File Business\n", encoding="utf-8")
+    monkeypatch.setenv("BUSINESS_NAME", "Shell Business")
+
+    assert config.load_env(env_file) is True
+    assert Settings.from_env().business_name == "Shell Business"
+    assert Settings.from_env({"BUSINESS_NAME": "Explicit"}).business_name == "Explicit"

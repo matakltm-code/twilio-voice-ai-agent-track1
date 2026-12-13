@@ -286,3 +286,26 @@ def test_registered_tool_that_raises_gets_a_safe_sentence():
     assert result.strip()
     assert "traceback" not in result.lower()
     assert "runtimeerror" not in result.lower()
+
+
+def test_an_async_tool_is_rejected_at_registration():
+    async def async_tool(date: str = "") -> str:
+        return "never spoken"
+
+    with pytest.raises(ValueError, match="async"):
+        tools.register_tool(fake_schema("async_tool"), async_tool)
+    assert "async_tool" not in tool_names()
+
+
+def test_a_tool_that_returns_a_coroutine_gets_a_safe_sentence():
+    async def later():
+        return "late answer"
+
+    tools.register_tool(fake_schema("coroutine_tool"), lambda: later())
+    try:
+        result = tools.dispatch("coroutine_tool", {})
+    finally:
+        tools.unregister_tool("coroutine_tool")
+    assert isinstance(result, str)
+    assert result.strip()
+    assert "coroutine" not in result.lower()

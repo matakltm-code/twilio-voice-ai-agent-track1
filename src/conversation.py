@@ -18,6 +18,15 @@ logger = logging.getLogger("voice-agent")
 
 LLMFactory = Callable[[], object]
 
+# One short line per tool call, so a later turn knows what was booked or sent.
+TOOL_NOTE_CHARS = 160
+
+
+def _tool_note(name: str, result: str) -> str:
+    """A compact, plain-text note about one tool outcome."""
+    text = " ".join(str(result or "").split())
+    return f"{str(name or '').strip()}: {text}".strip()[:TOOL_NOTE_CHARS]
+
 
 def answer(
     *,
@@ -36,6 +45,12 @@ def answer(
 
     session.start_turn()
     started = time.perf_counter()
+    history_start = len(session.history)
+    session.add_turn("user", text)
+
+    def note(name: str, result: str) -> None:
+        session.add_turn("tool", _tool_note(name, result))
+
     try:
         llm = llm_factory()
         reply = llm.answer(
@@ -44,13 +59,20 @@ def answer(
             user_text=text,
             fallback=fallback,
             language=language,
+            on_tool_result=note,
+            should_stop=lambda: session.interrupted,
         )
     except Exception:  # noqa: BLE001 - keep the line alive
         logger.exception("answer failed for %s", session.call_sid)
         reply = fallback
 
     reply = (reply or "").strip() or fallback
-    session.add_turn("user", text)
+    if session.interrupted:
+        # The caller spoke over us: drop this turn so no later turn believes it.
+        del session.history[history_start:]
+        logger.info("turn dropped after interruption: %s", session.call_sid)
+        return reply
+
     session.add_turn("model", reply)
     # One line per turn, so a live call shows where the seconds go.
     logger.info(

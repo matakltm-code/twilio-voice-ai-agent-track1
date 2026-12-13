@@ -14,7 +14,17 @@ class FakeLLM:
         self.error = error
         self.calls = []
 
-    def answer(self, *, system_prompt, history, user_text, fallback="", language=None):
+    def answer(
+        self,
+        *,
+        system_prompt,
+        history,
+        user_text,
+        fallback="",
+        language=None,
+        on_tool_result=None,
+        should_stop=None,
+    ):
         self.calls.append(
             {
                 "system_prompt": system_prompt,
@@ -103,3 +113,63 @@ def test_system_prompt_names_the_business_and_language():
     assert "Bole Auto" in prompt
     assert "English" in prompt
     assert reply
+
+
+def test_an_interrupted_turn_is_not_recorded_in_history():
+    session = SessionStore().create("CB1")
+
+    class InterruptingLLM(FakeLLM):
+        def answer(self, **kwargs):
+            session.mark_interrupted()
+            return "an answer the caller never heard"
+
+    reply, _ = turn(session, "hello", llm=InterruptingLLM())
+    assert reply == "an answer the caller never heard"
+    assert session.history == []
+
+
+def test_a_tool_note_is_recorded_between_the_two_turns():
+    session = SessionStore().create("CB2")
+
+    class ToolUsingLLM(FakeLLM):
+        def answer(self, *, on_tool_result=None, **kwargs):
+            if on_tool_result is not None:
+                on_tool_result(
+                    "book_appointment", "Okay, I booked Sara for two on 2030-01-15 at 11:00."
+                )
+            return "Booked."
+
+    turn(session, "book it", llm=ToolUsingLLM())
+    assert [item["role"] for item in session.history] == ["user", "tool", "model"]
+    note = session.history[1]["text"]
+    assert note.startswith("book_appointment:")
+    assert "11:00" in note
+
+
+def test_a_long_tool_note_is_shortened():
+    session = SessionStore().create("CB3")
+
+    class ChattyLLM(FakeLLM):
+        def answer(self, *, on_tool_result=None, **kwargs):
+            on_tool_result("send_sms", "x" * 500)
+            return "Sent."
+
+    turn(session, "send it", llm=ChattyLLM())
+    note = session.history[1]["text"]
+    assert note.startswith("send_sms:")
+    assert len(note) <= 160
+
+
+def test_the_turn_passes_the_interrupt_state_as_the_stop_check():
+    session = SessionStore().create("CB4")
+    seen = {}
+
+    class RecordingLLM(FakeLLM):
+        def answer(self, *, should_stop=None, **kwargs):
+            seen["before"] = should_stop() if should_stop else None
+            session.mark_interrupted()
+            seen["after"] = should_stop() if should_stop else None
+            return "ok"
+
+    turn(session, "hello", llm=RecordingLLM())
+    assert seen == {"before": False, "after": True}

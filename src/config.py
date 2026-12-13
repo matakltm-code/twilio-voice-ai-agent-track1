@@ -67,6 +67,28 @@ class Settings:
         raise ValueError("PUBLIC_BASE_URL must start with https:// or http://.")
 
 
+def load_env(path: str | os.PathLike[str] | None = None) -> bool:
+    """Read a `.env` file into the environment without replacing real values.
+
+    Returns True when a file was found and read. A missing `python-dotenv`, a
+    missing file or a bad file is not an error: the process starts with the
+    real environment. `override=False` keeps a value from the shell, so tests
+    and deployments stay predictable.
+    """
+    try:
+        from dotenv import find_dotenv, load_dotenv
+    except ImportError:  # pragma: no cover - the package is in requirements.txt
+        return False
+
+    try:
+        target = path if path is not None else find_dotenv(usecwd=True)
+        if not target:
+            return False
+        return bool(load_dotenv(dotenv_path=target, override=False))
+    except (OSError, ValueError):
+        return False
+
+
 def _positive_float(raw: str | None, default: float) -> float:
     try:
         value = float(str(raw).strip())

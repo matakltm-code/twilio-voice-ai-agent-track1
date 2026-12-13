@@ -29,6 +29,9 @@ class ToolRegistry:
             raise ValueError("a tool schema needs a name")
         if not callable(func):
             raise ValueError(f"tool {name} must be callable")
+        if _is_async(func):
+            # A coroutine can never be spoken: refuse it now, not at call time.
+            raise ValueError(f"tool {name} must be a plain function, not async")
         self._tools[name] = (func, dict(schema))
 
     def unregister(self, name: str) -> bool:
@@ -54,5 +57,18 @@ class ToolRegistry:
             result = func(**filtered)
         except Exception:  # noqa: BLE001 - a tool must never break the call
             return FAILED_TOOL_REPLY
+        if inspect.isawaitable(result):
+            # A sync wrapper can still return a coroutine. Close it and speak.
+            close = getattr(result, "close", None)
+            if callable(close):
+                close()
+            return FAILED_TOOL_REPLY
         text = "" if result is None else str(result).strip()
         return text or EMPTY_TOOL_REPLY
+
+
+def _is_async(func: Tool) -> bool:
+    """True for `async def` functions and callables with an async `__call__`."""
+    if inspect.iscoroutinefunction(func):
+        return True
+    return inspect.iscoroutinefunction(getattr(type(func), "__call__", None))

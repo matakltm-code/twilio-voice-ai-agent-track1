@@ -27,6 +27,9 @@ def build_twiml(settings: Settings | None = None) -> str:
         "url": url,
         "welcomeGreeting": greeting,
         "welcomeGreetingInterruptible": "any",
+        # [TO VERIFY IN LIVE TEST / DOCS] exact attribute name and value that
+        # turn keypad digits into the `dtmf` messages read by src/relay.py.
+        "dtmfDetection": "true",
         "language": code,
         "ttsProvider": entry["tts_provider"],
         "voice": entry["voice"],

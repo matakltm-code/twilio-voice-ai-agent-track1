@@ -1,5 +1,7 @@
 """Tests for the FastAPI app: health, TwiML and the ConversationRelay socket."""
 
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -12,7 +14,17 @@ class FakeLLM:
         self.reply = reply
         self.calls = []
 
-    def answer(self, *, system_prompt, history, user_text, fallback="", language=None):
+    def answer(
+        self,
+        *,
+        system_prompt,
+        history,
+        user_text,
+        fallback="",
+        language=None,
+        on_tool_result=None,
+        should_stop=None,
+    ):
         self.calls.append({"system_prompt": system_prompt, "user_text": user_text})
         return self.reply
 
@@ -35,6 +47,24 @@ def test_default_factory_reuses_one_model_wrapper():
     app = create_app(settings=Settings.from_env({"PUBLIC_BASE_URL": "https://voice.example.com"}))
     factory = app.state.llm_factory
     assert factory() is factory()
+
+
+def test_create_app_loads_a_dotenv_file_without_overriding_the_environment(
+    tmp_path, monkeypatch
+):
+    (tmp_path / ".env").write_text(
+        "BUSINESS_NAME=Dotenv Business\nGEMINI_MODEL=gemini-from-file\n", encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("BUSINESS_NAME", "Shell Business")
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+
+    try:
+        app = create_app()
+        assert app.state.settings.business_name == "Shell Business"
+        assert app.state.settings.gemini_model == "gemini-from-file"
+    finally:
+        os.environ.pop("GEMINI_MODEL", None)
 
 
 def test_health(client):
