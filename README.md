@@ -5,7 +5,7 @@ A real-time phone voice AI agent for the **Twilio Voice AI Hackathon**,
 holds a natural conversation, and does real work through tools
 (bookings, lookups, dispatch, SMS).
 
-Status: **Cycle 4 code done (tests only).** `src/` holds a working
+Status: **Cycle 5 code done (tests only).** `src/` holds a working
 ConversationRelay server with English and Amharic support, a SQLite booking
 store, `check_availability`, `book_appointment` and `send_sms`. Each model call
 and each tool call has a time cap, so a slow provider or a hung tool cannot
@@ -27,6 +27,7 @@ Project documents live in [`docs/`](docs):
 | [competition-goal.md](docs/competition-goal.md) | Hackathon timeline, prizes, Track 1 goal, submission requirements, judging criteria |
 | [project-plan.md](docs/project-plan.md) | Ethiopian business voice agent: target use case, English and Amharic language design, what we take from each reference project, phased roadmap |
 | [deployment-and-live-testing.md](docs/deployment-and-live-testing.md) | Container build, host setup, Twilio webhook, the live-call checklist for every open `[TO VERIFY]` item, and demo recording prep |
+| [submission-notes.md](docs/submission-notes.md) | Track 1 overview, architecture, what is verified and what is not, and the pre-submission checklist |
 | [AGENTS.md](AGENTS.md) | Rules for coding sessions: TDD with `pytest`, read-only paths, secret safety, fact tags |
 
 Target market: Ethiopian businesses. The agent answers in **English and
@@ -66,6 +67,10 @@ cp .env.example .env      # then fill in the values
 The server needs `PUBLIC_BASE_URL` (or `TWILIO_APP_HOST`) and
 `GEMINI_API_KEY`. Point the Twilio number's voice webhook at `POST /twiml`.
 Without a key the agent still answers, with a short spoken fallback.
+
+Before a real call, open `/ready` and read the JSON. It lists the settings
+that block a call and the ones that only limit it, for example a missing SMS
+setup. It shows variable names, never values.
 
 Or run the container (reads `PORT`, default 8000):
 
@@ -178,6 +183,8 @@ Caller ── PSTN ──> Twilio number
 - [ ] Text description of the agent
 - [ ] YouTube demo under 3 minutes, live call in the first 10–15 seconds
 - [ ] Live phone number or outbound call trigger for judges
+
+Full list: [docs/submission-notes.md](docs/submission-notes.md).
 
 ## License
 

@@ -58,7 +58,8 @@ curl -s -X POST http://127.0.0.1:8000/twiml
 ```
 
 `/health` must return `{"status":"ok",...}`. `/twiml` must return XML with a
-`wss://` URL and no `ngrok` literal.
+`wss://` URL and no `ngrok` literal. `/ready` must say `"ready": true`; when it
+does not, one line names the missing setting, for example `gemini_key`.
 
 For a rehearsal from a laptop, expose port 8000 with a tunnel, then set
 `PUBLIC_BASE_URL` to the tunnel's HTTPS URL and restart the server. The URL in
@@ -102,8 +103,9 @@ gcloud run services describe voice-agent --format='value(status.url)'
 3. Keep the request timeout long enough for a whole call. Whether the chosen
    host holds a WebSocket for a full conversation, and what its timeout is,
    is `[TO VERIFY IN LIVE TEST / DOCS]` for this deployment.
-4. After the first deploy, open `https://<service-url>/health` and confirm it
-   answers before you touch the Twilio number.
+4. After the first deploy, open `https://<service-url>/health` and
+   `https://<service-url>/ready`. Fix every blocker before you touch the
+   Twilio number.
 
 ## 6. Point the Twilio number at the server
 

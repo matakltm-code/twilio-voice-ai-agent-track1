@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, Response
 from src import relay
 from src.config import Settings, load_env
 from src.llm import VoiceLLM
+from src.readiness import report as readiness_report
 from src.session import SessionStore
 from src.twiml import build_twiml
 
@@ -38,6 +39,11 @@ def create_app(
     @app.get("/health")
     async def health() -> JSONResponse:
         return JSONResponse({"status": "ok", "service": "voice-agent"})
+
+    @app.get("/ready")
+    async def ready() -> JSONResponse:
+        """What is missing before a real call. Names only, never values."""
+        return JSONResponse(readiness_report(app.state.settings))
 
     @app.post("/twiml")
     async def twiml_webhook(request: Request) -> Response:

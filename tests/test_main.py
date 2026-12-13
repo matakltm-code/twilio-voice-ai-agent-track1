@@ -83,6 +83,42 @@ def test_the_server_settings_carry_the_host_and_port():
     assert app.state.settings.http_host == "127.0.0.1"
 
 
+def test_ready_route_reports_a_missing_model_key(monkeypatch):
+    for name in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER"):
+        monkeypatch.delenv(name, raising=False)
+    app = create_app(
+        settings=Settings.from_env({"PUBLIC_BASE_URL": "https://voice.example.com"}),
+        llm_factory=lambda: FakeLLM(),
+    )
+    with TestClient(app) as test_client:
+        response = test_client.get("/ready")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ready"] is False
+    assert [item["name"] for item in body["blocking"]] == ["gemini_key"]
+    assert [item["name"] for item in body["warnings"]] == ["sms"]
+
+
+def test_ready_route_is_ok_when_everything_is_set(monkeypatch):
+    monkeypatch.setenv("TWILIO_ACCOUNT_SID", "AC-test-sid")
+    monkeypatch.setenv("TWILIO_AUTH_TOKEN", "test-auth-token")
+    monkeypatch.setenv("TWILIO_PHONE_NUMBER", "+10000000000")
+    app = create_app(
+        settings=Settings.from_env(
+            {
+                "PUBLIC_BASE_URL": "https://voice.example.com",
+                "GEMINI_API_KEY": "sk-test-secret-value",
+            }
+        ),
+        llm_factory=lambda: FakeLLM(),
+    )
+    with TestClient(app) as test_client:
+        response = test_client.get("/ready")
+    assert response.status_code == 200
+    assert response.json() == {"ready": True, "blocking": [], "warnings": []}
+    assert "sk-test-secret-value" not in response.text
+
+
 def test_health(client):
     response = client.get("/health")
     assert response.status_code == 200
