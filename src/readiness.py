@@ -61,7 +61,8 @@ def report(settings: Settings, env: Mapping[str, str] | None = None) -> dict:
 
 
 def _item(name: str, detail: str) -> dict:
-    return {"name": name, "ok": False, "detail": detail}
+    """One entry of the report: what is missing, and what it stops."""
+    return {"name": name, "detail": detail}
 
 
 def _value(source: Mapping[str, str], name: str) -> str:

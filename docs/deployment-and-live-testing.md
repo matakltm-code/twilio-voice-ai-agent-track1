@@ -141,13 +141,37 @@ same commit.
 | 10 | Booking flow | "Book two people at eleven tomorrow" | Free times read back, slot booked, confirmation spoken |
 | 11 | SMS path and fields | Same call, give a mobile number | One text arrives in the call's language `[TO VERIFY IN LIVE TEST / DOCS]` |
 | 12 | Interruption | Speak over a long answer | Answer stops; next answer is fresh and complete |
-| 13 | Slow or hung tool | Stop the database file's directory access, or read the log | Caller hears the short apology within `TOOL_TIMEOUT_SECONDS`, never silence |
+| 13 | Slow or hung tool | Set `TOOL_TIMEOUT_SECONDS=2`, restart the server, then run the lock script in section 7a and ask the agent to book a free time | Caller hears the short apology in about two seconds, never silence; the log shows `hit the 2.0s cap` |
 | 14 | Hang-up cleanup | Hang up; open `/health` and read the log | Session removed; no error traceback |
 | 15 | Latency | Read `turn_seconds` lines for ten turns | Median under two seconds |
 
 For items 2, 3, 4, 5, 6, 7, 8, 9 and 11, also confirm the answer on the official
 Twilio page for `<ConversationRelay>`:
 <https://www.twilio.com/docs/voice/conversationrelay/conversationrelay-noun>.
+
+### 7a. Hold the booking file to test the tool cap
+
+The booking tool waits for a write lock on the SQLite file. Hold that lock in a
+second shell, so the tool becomes slow on purpose:
+
+```
+.venv/bin/python - <<'PY'
+import sqlite3, time
+conn = sqlite3.connect("bookings.sqlite3", timeout=1)
+conn.execute("BEGIN IMMEDIATE")
+print("lock held for 60 s")
+time.sleep(60)
+PY
+```
+
+While the lock is held, ask the agent to book a free time. The caller must hear
+the short apology after `TOOL_TIMEOUT_SECONDS`, and the log must show
+`hit the 2.0s cap`. The booking must then fail cleanly when the slot is asked
+for again; it must not appear in the file. Stop the lock script with `Ctrl+C`
+before the next test.
+
+An error in a tool is a separate case: the registry turns it into a short
+apology at once, so the caller never waits for the cap.
 
 ## 8. Demo recording prep
 

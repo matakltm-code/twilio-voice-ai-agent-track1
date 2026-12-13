@@ -80,3 +80,18 @@ def test_an_empty_environment_reports_two_blockers():
     result = report(Settings.from_env({}), env={})
     assert result["ready"] is False
     assert [item["name"] for item in result["blocking"]] == ["public_url", "gemini_key"]
+
+
+def test_an_item_has_only_a_name_and_a_detail():
+    result = report(Settings.from_env({}), env={})
+    for item in result["blocking"] + result["warnings"]:
+        assert set(item) == {"name", "detail"}
+        assert item["name"]
+        assert item["detail"]
+
+
+def test_a_blocker_does_not_carry_a_hardcoded_ok_field():
+    settings = Settings.from_env({"GEMINI_API_KEY": "sk-test-secret-value"})
+    result = report(settings, env={})
+    assert "ok" not in result["blocking"][0]
+    assert "ok" not in result["warnings"][0]

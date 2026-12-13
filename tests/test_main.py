@@ -97,6 +97,8 @@ def test_ready_route_reports_a_missing_model_key(monkeypatch):
     assert body["ready"] is False
     assert [item["name"] for item in body["blocking"]] == ["gemini_key"]
     assert [item["name"] for item in body["warnings"]] == ["sms"]
+    assert set(body["blocking"][0]) == {"name", "detail"}
+    assert set(body["warnings"][0]) == {"name", "detail"}
 
 
 def test_ready_route_is_ok_when_everything_is_set(monkeypatch):
