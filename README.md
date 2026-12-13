@@ -1,5 +1,18 @@
 # Twilio Voice AI Agent — Track 1
 
+[![CI](https://github.com/matakltm-code/twilio-voice-ai-agent-track1/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/matakltm-code/twilio-voice-ai-agent-track1/actions/workflows/ci.yml)
+[![pytest](https://img.shields.io/github/actions/workflow/status/matakltm-code/twilio-voice-ai-agent-track1/ci.yml?branch=main&label=pytest&jobName=pytest)](https://github.com/matakltm-code/twilio-voice-ai-agent-track1/actions/workflows/ci.yml)
+[![syntax check](https://img.shields.io/github/actions/workflow/status/matakltm-code/twilio-voice-ai-agent-track1/ci.yml?branch=main&label=syntax%20check&jobName=syntax%20check)](https://github.com/matakltm-code/twilio-voice-ai-agent-track1/actions/workflows/ci.yml)
+
+The first badge is the workflow. The next two are its two jobs. Click a badge
+to open the runs.
+
+> 🔥 **URGENT: the real call test is not done.** Before you record the demo,
+> [do the live call test](docs/deployment-and-live-testing.md#7-live-call-checklist).
+> Write down what you see. Then use
+> [the after-call prompt](docs/after-real-call-test-use-this-prompt.md) to apply
+> the notes.
+
 A real-time phone voice AI agent for the **Twilio Voice AI Hackathon**,
 **Track 1: The Voice AI Agent**. An AI agent that answers a real phone call,
 holds a natural conversation, and does real work through tools
