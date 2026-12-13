@@ -87,6 +87,7 @@ def _default_llm_factory(settings: Settings) -> LLMFactory:
                 model=settings.gemini_model,
                 api_key=settings.gemini_api_key or None,
                 timeout_seconds=settings.llm_timeout_seconds,
+                tool_timeout_seconds=settings.tool_timeout_seconds,
             )
         return shared
 
@@ -99,4 +100,11 @@ app = create_app()
 if __name__ == "__main__":  # pragma: no cover
     import uvicorn
 
-    uvicorn.run("src.main:app", host="0.0.0.0", port=8000, reload=True)
+    # A host such as Cloud Run sets PORT. HOST stays 0.0.0.0 inside a container.
+    server = app.state.settings
+    uvicorn.run(
+        "src.main:app",
+        host=server.http_host,
+        port=server.http_port,
+        reload=True,
+    )

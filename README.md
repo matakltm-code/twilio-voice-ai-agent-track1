@@ -5,11 +5,12 @@ A real-time phone voice AI agent for the **Twilio Voice AI Hackathon**,
 holds a natural conversation, and does real work through tools
 (bookings, lookups, dispatch, SMS).
 
-Status: **Cycle 3 code done (tests only).** `src/` holds a working
+Status: **Cycle 4 code done (tests only).** `src/` holds a working
 ConversationRelay server with English and Amharic support, a SQLite booking
-store, `check_availability`, `book_appointment` and `send_sms`. A live phone
-call is not tested yet, so no real booking, no real text message and no real
-Gemini answer has happened.
+store, `check_availability`, `book_appointment` and `send_sms`. Each model call
+and each tool call has a time cap, so a slow provider or a hung tool cannot
+hold the line. A live phone call is not tested yet, so no real booking, no real
+text message and no real Gemini answer has happened.
 
 The audit in [docs/architecture-audit.md](docs/architecture-audit.md) closed the
 small gaps: the agent cancels an answer when the caller speaks over it, a keypad
@@ -25,6 +26,7 @@ Project documents live in [`docs/`](docs):
 | --- | --- |
 | [competition-goal.md](docs/competition-goal.md) | Hackathon timeline, prizes, Track 1 goal, submission requirements, judging criteria |
 | [project-plan.md](docs/project-plan.md) | Ethiopian business voice agent: target use case, English and Amharic language design, what we take from each reference project, phased roadmap |
+| [deployment-and-live-testing.md](docs/deployment-and-live-testing.md) | Container build, host setup, Twilio webhook, the live-call checklist for every open `[TO VERIFY]` item, and demo recording prep |
 | [AGENTS.md](AGENTS.md) | Rules for coding sessions: TDD with `pytest`, read-only paths, secret safety, fact tags |
 
 Target market: Ethiopian businesses. The agent answers in **English and
@@ -64,6 +66,16 @@ cp .env.example .env      # then fill in the values
 The server needs `PUBLIC_BASE_URL` (or `TWILIO_APP_HOST`) and
 `GEMINI_API_KEY`. Point the Twilio number's voice webhook at `POST /twiml`.
 Without a key the agent still answers, with a short spoken fallback.
+
+Or run the container (reads `PORT`, default 8000):
+
+```
+docker build -t voice-agent .
+docker run --rm -p 8000:8000 --env-file .env voice-agent
+```
+
+Full deployment, live-test and demo steps:
+[docs/deployment-and-live-testing.md](docs/deployment-and-live-testing.md).
 
 Bookings go to `BOOKINGS_DB_PATH` (default `bookings.sqlite3`, gitignored).
 The confirmation text message needs `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`
@@ -114,6 +126,7 @@ workflow that starts with a phone call.
 ├── tests/                 # pytest suite, written before the code
 ├── reference-projects/    # third-party reference code, read-only
 ├── AGENTS.md              # rules for every session
+├── Dockerfile             # container image, reads PORT
 ├── requirements.txt
 ├── .env.example           # names only, no real values
 ├── LICENSE                # MIT

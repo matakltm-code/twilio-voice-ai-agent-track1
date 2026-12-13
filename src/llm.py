@@ -8,17 +8,21 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from typing import Any, Callable, Iterable
 
 from src import tools as business_tools
-from src.config import DEFAULT_MODEL, DEFAULT_TIMEOUT_SECONDS
+from src.config import DEFAULT_MODEL, DEFAULT_TIMEOUT_SECONDS, DEFAULT_TOOL_TIMEOUT_SECONDS
 
 logger = logging.getLogger("voice-agent")
 
 _UNSET = object()
 MAX_TOOL_ROUNDS = 3
 ToolNote = Callable[[str, str], None]
+
+# Spoken when one tool runs past its cap. The sentence, not a stack trace.
+TOOL_TIMEOUT_REPLY = "Sorry, that is taking too long. Please ask me again in a moment."
 
 
 class VoiceLLM:
@@ -31,6 +35,7 @@ class VoiceLLM:
         api_key: Any = _UNSET,
         model: str = DEFAULT_MODEL,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+        tool_timeout_seconds: float = DEFAULT_TOOL_TIMEOUT_SECONDS,
         max_tool_rounds: int = MAX_TOOL_ROUNDS,
         tool_schemas: Iterable[dict] | None = None,
         dispatch: Callable[[str, dict], str] | None = None,
@@ -39,6 +44,7 @@ class VoiceLLM:
         self._api_key = os.environ.get("GEMINI_API_KEY", "") if api_key is _UNSET else api_key
         self.model = model
         self.timeout_seconds = timeout_seconds
+        self.tool_timeout_seconds = tool_timeout_seconds
         self.max_tool_rounds = max(1, int(max_tool_rounds))
         self.tool_schemas = list(
             business_tools.tool_schemas() if tool_schemas is None else tool_schemas
@@ -178,12 +184,38 @@ class VoiceLLM:
             if language:
                 # The registry drops this for a tool that does not take it.
                 args.setdefault("language", language)
-            result = self._dispatch(call["name"], args)
+            result = self._run_tool(call["name"], args)
             _notify_tool_result(on_tool_result, call["name"], result)
             result_parts.append(
                 types.Part.from_function_response(name=call["name"], response={"result": result})
             )
         contents.append(types.Content(role="user", parts=result_parts))
+
+    def _run_tool(self, name: str, args: dict) -> str:
+        """Run one tool with a deadline, so a hung tool cannot hold the line.
+
+        The worker is a daemon thread, so a tool that never returns cannot
+        block process exit. Python cannot kill the thread, so the call ends
+        with a spoken sentence and the thread is left to finish or die.
+        """
+        box: dict[str, str] = {}
+
+        def work() -> None:
+            try:
+                box["result"] = str(self._dispatch(name, args))
+            except Exception:  # noqa: BLE001 - a tool must never break the call
+                logger.warning("tool %s failed", name, exc_info=True)
+                box["result"] = business_tools.FAILED_TOOL_REPLY
+
+        worker = threading.Thread(target=work, name="voice-tool", daemon=True)
+        worker.start()
+        worker.join(self.tool_timeout_seconds)
+        if worker.is_alive():
+            logger.warning(
+                "tool %s hit the %.1fs cap", name, self.tool_timeout_seconds
+            )
+            return TOOL_TIMEOUT_REPLY
+        return (box.get("result") or "").strip() or business_tools.FAILED_TOOL_REPLY
 
 
 def _stopped(should_stop: Callable[[], bool] | None) -> bool:

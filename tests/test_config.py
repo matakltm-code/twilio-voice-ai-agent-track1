@@ -79,6 +79,35 @@ def test_bad_timeout_falls_back_to_default():
     assert settings.llm_timeout_seconds == Settings().llm_timeout_seconds
 
 
+def test_port_can_be_set_from_env():
+    settings = Settings.from_env({"PORT": "8080"})
+    assert settings.http_port == 8080
+
+
+def test_default_port_is_8000():
+    assert Settings.from_env({}).http_port == 8000
+
+
+def test_bad_or_out_of_range_port_falls_back_to_default():
+    for bad in ["", "http", "0", "70000", "-1"]:
+        assert Settings.from_env({"PORT": bad}).http_port == 8000
+
+
+def test_host_can_be_set_from_env():
+    assert Settings.from_env({"HOST": "127.0.0.1"}).http_host == "127.0.0.1"
+    assert Settings.from_env({}).http_host == "0.0.0.0"
+
+
+def test_tool_timeout_can_be_set_from_env():
+    settings = Settings.from_env({"TOOL_TIMEOUT_SECONDS": "2.5"})
+    assert settings.tool_timeout_seconds == 2.5
+
+
+def test_bad_tool_timeout_falls_back_to_default():
+    settings = Settings.from_env({"TOOL_TIMEOUT_SECONDS": "slow"})
+    assert settings.tool_timeout_seconds == Settings().tool_timeout_seconds
+
+
 def test_load_env_reads_the_file_without_overriding_the_environment(tmp_path, monkeypatch):
     env_file = tmp_path / ".env"
     env_file.write_text(

@@ -67,6 +67,22 @@ def test_create_app_loads_a_dotenv_file_without_overriding_the_environment(
         os.environ.pop("GEMINI_MODEL", None)
 
 
+def test_the_default_model_wrapper_uses_the_configured_tool_timeout():
+    app = create_app(
+        settings=Settings.from_env(
+            {"PUBLIC_BASE_URL": "https://voice.example.com", "TOOL_TIMEOUT_SECONDS": "2.5"}
+        )
+    )
+    assert app.state.llm_factory().tool_timeout_seconds == 2.5
+
+
+def test_the_server_settings_carry_the_host_and_port():
+    settings = Settings.from_env({"PORT": "8123", "HOST": "127.0.0.1"})
+    app = create_app(settings=settings, llm_factory=lambda: FakeLLM())
+    assert app.state.settings.http_port == 8123
+    assert app.state.settings.http_host == "127.0.0.1"
+
+
 def test_health(client):
     response = client.get("/health")
     assert response.status_code == 200

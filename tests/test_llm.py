@@ -236,6 +236,75 @@ class FakeSender:
         self.sent.append({"to": to, "body": body})
 
 
+def test_a_hung_tool_is_capped_and_the_turn_still_answers():
+    def hang(name, args):
+        time.sleep(1.0)
+        return "too late to speak"
+
+    client = FakeClient(
+        [
+            FakeResponse(
+                function_calls=[FakeFunctionCall("check_availability", {"date": "2030-01-15"})]
+            ),
+            FakeResponse(text="Let me check that again."),
+        ]
+    )
+    llm = VoiceLLM(client=client, dispatch=hang, tool_timeout_seconds=0.1)
+    started = time.monotonic()
+    reply = ask(llm)
+    assert reply == "Let me check that again."
+    assert time.monotonic() - started < 0.8
+
+
+def test_a_timed_out_tool_gives_the_model_a_sorry_sentence():
+    def hang(name, args):
+        time.sleep(1.0)
+        return "too late to speak"
+
+    notes = []
+    client = FakeClient(
+        [
+            FakeResponse(
+                function_calls=[FakeFunctionCall("check_availability", {"date": "2030-01-15"})]
+            ),
+            FakeResponse(text="Sorry, I could not check that."),
+        ]
+    )
+    llm = VoiceLLM(client=client, dispatch=hang, tool_timeout_seconds=0.1)
+    reply = llm.answer(
+        system_prompt="be brief",
+        history=[],
+        user_text="is nine free?",
+        fallback="Sorry, I could not answer.",
+        on_tool_result=lambda name, result: notes.append((name, result)),
+    )
+    assert reply == "Sorry, I could not check that."
+    assert [name for name, _ in notes] == ["check_availability"]
+    sentence = notes[0][1]
+    assert sentence.strip()
+    assert "too late to speak" not in sentence
+    assert "traceback" not in sentence.lower()
+    assert "traceback" not in reply.lower()
+
+
+def test_a_slow_tool_inside_the_cap_still_answers():
+    client = FakeClient(
+        [
+            FakeResponse(
+                function_calls=[FakeFunctionCall("check_availability", {"date": "2030-01-15"})]
+            ),
+            FakeResponse(text="Nine is free."),
+        ]
+    )
+    llm = VoiceLLM(client=client, dispatch=lambda name, args: "nine", tool_timeout_seconds=2.0)
+    assert ask(llm) == "Nine is free."
+
+
+def test_the_tool_cap_has_a_positive_default():
+    llm = VoiceLLM(client=FakeClient([]))
+    assert llm.tool_timeout_seconds > 0
+
+
 def test_a_full_booking_flow_books_a_slot_and_sends_one_text():
     sender = FakeSender()
     messaging.set_sms_sender(sender)

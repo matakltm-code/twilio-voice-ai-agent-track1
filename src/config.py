@@ -10,7 +10,10 @@ DEFAULT_LANGUAGE = "en-US"
 DEFAULT_BUSINESS_NAME = "Habesha Services"
 DEFAULT_MODEL = "gemini-2.5-flash"  # [TO VERIFY IN LIVE TEST / DOCS] model name
 DEFAULT_TIMEOUT_SECONDS = 8.0
+DEFAULT_TOOL_TIMEOUT_SECONDS = 5.0
 DEFAULT_SESSION_MAX_AGE_SECONDS = 3600.0
+DEFAULT_HTTP_HOST = "0.0.0.0"
+DEFAULT_HTTP_PORT = 8000
 
 
 @dataclass(frozen=True)
@@ -22,7 +25,10 @@ class Settings:
     default_language: str = DEFAULT_LANGUAGE
     gemini_model: str = DEFAULT_MODEL
     llm_timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS
+    tool_timeout_seconds: float = DEFAULT_TOOL_TIMEOUT_SECONDS
     session_max_age_seconds: float = DEFAULT_SESSION_MAX_AGE_SECONDS
+    http_host: str = DEFAULT_HTTP_HOST
+    http_port: int = DEFAULT_HTTP_PORT
     gemini_api_key: str = ""
 
     @classmethod
@@ -45,9 +51,14 @@ class Settings:
             llm_timeout_seconds=_positive_float(
                 source.get("LLM_TIMEOUT_SECONDS"), DEFAULT_TIMEOUT_SECONDS
             ),
+            tool_timeout_seconds=_positive_float(
+                source.get("TOOL_TIMEOUT_SECONDS"), DEFAULT_TOOL_TIMEOUT_SECONDS
+            ),
             session_max_age_seconds=_positive_float(
                 source.get("SESSION_MAX_AGE_SECONDS"), DEFAULT_SESSION_MAX_AGE_SECONDS
             ),
+            http_host=(source.get("HOST") or "").strip() or DEFAULT_HTTP_HOST,
+            http_port=_port(source.get("PORT")),
             gemini_api_key=(source.get("GEMINI_API_KEY") or "").strip(),
         )
 
@@ -87,6 +98,15 @@ def load_env(path: str | os.PathLike[str] | None = None) -> bool:
         return bool(load_dotenv(dotenv_path=target, override=False))
     except (OSError, ValueError):
         return False
+
+
+def _port(raw: str | None) -> int:
+    """The listen port. A host that sets `PORT` (Cloud Run) wins; else 8000."""
+    try:
+        value = int(str(raw).strip())
+    except (TypeError, ValueError):
+        return DEFAULT_HTTP_PORT
+    return value if 1 <= value <= 65535 else DEFAULT_HTTP_PORT
 
 
 def _positive_float(raw: str | None, default: float) -> float:
