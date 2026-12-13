@@ -42,6 +42,7 @@ Project documents live in [`docs/`](docs):
 | [deployment-and-live-testing.md](docs/deployment-and-live-testing.md) | Container build, host setup, Twilio webhook, the live-call checklist for every open `[TO VERIFY]` item, and demo recording prep |
 | [submission-notes.md](docs/submission-notes.md) | Track 1 overview, architecture, what is verified and what is not, and the pre-submission checklist |
 | [after-real-call-test-use-this-prompt.md](docs/after-real-call-test-use-this-prompt.md) | The prompt to give a session after a real Twilio call, with slots for the live notes |
+| [deployment-and-testing-workflow.md](docs/deployment-and-testing-workflow.md) | One page from start to finish: no browser frontend, how Cloud Run, `/twiml`, `/ws`, Gemini, SQLite and SMS fit, and the call steps to test (tagged unverified) |
 | [AGENTS.md](AGENTS.md) | Rules for coding sessions: TDD with `pytest`, read-only paths, secret safety, fact tags |
 
 Target market: Ethiopian businesses. The agent answers in **English and
