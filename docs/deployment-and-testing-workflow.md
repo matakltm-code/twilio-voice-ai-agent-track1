@@ -26,7 +26,9 @@ Here is how the entire deployment and testing workflow works from start to finis
 
 ### Phase A: Deploy & Check in Your Browser (API Endpoints Only)
 Once you deploy to **Google Cloud Run** (or another host) and set your environment variables (`PUBLIC_BASE_URL`, `GEMINI_API_KEY`, and `TWILIO_*` for SMS), you verify the server is alive using simple URLs in your browser or `curl`:
-* Open `https://<your-cloud-run-url>/health` → You see JSON: `{"status": "ok", ...}`. `[TO VERIFY IN LIVE TEST / DOCS]`
+* Open `https://<your-host>/` → You see a small status page: "Agent is running", the business, the model, the voice socket URL, the Twilio webhook URL, active calls and uptime. It is a status page, not a caller frontend; it shows setting names only, never a value.
+* Open `https://<your-host>/status.json` → You see the same facts as JSON (`status`, `ready`, `voice_socket`, `webhook_url`, `active_calls`, `uptime_seconds`, `blocking`, `warnings`).
+* Open `https://<your-cloud-run-url>/health` → You see JSON: `{"status": "ok", ...}`.
 * Open `https://<your-cloud-run-url>/ready` → You see JSON confirming `"ready": true` (or listing any missing environment variable name). `[TO VERIFY IN LIVE TEST / DOCS]`
 * *(Optional)* `POST` to `/twiml` returns the XML instructions Twilio will read. `[TO VERIFY IN LIVE TEST / DOCS]`
 

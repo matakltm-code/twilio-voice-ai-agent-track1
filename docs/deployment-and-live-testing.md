@@ -50,16 +50,23 @@ cp .env.example .env          # fill in PUBLIC_BASE_URL and GEMINI_API_KEY
 .venv/bin/uvicorn src.main:app --port 8000
 ```
 
-Then check the two paths:
+Then check the paths:
 
 ```
 curl -s http://127.0.0.1:8000/health
+curl -s http://127.0.0.1:8000/ready
+curl -s http://127.0.0.1:8000/status.json
 curl -s -X POST http://127.0.0.1:8000/twiml
 ```
 
 `/health` must return `{"status":"ok",...}`. `/twiml` must return XML with a
 `wss://` URL and no `ngrok` literal. `/ready` must say `"ready": true`; when it
 does not, one line names the missing setting, for example `gemini_key`.
+
+Open `http://127.0.0.1:8000/` in a browser to read the same facts as a page:
+the state, the voice socket URL, the Twilio webhook URL, active calls and
+uptime. `/status.json` returns those facts as JSON. Both show setting names
+only, never a value.
 
 For a rehearsal from a laptop, expose port 8000 with a tunnel, then set
 `PUBLIC_BASE_URL` to the tunnel's HTTPS URL and restart the server. The URL in
@@ -106,6 +113,12 @@ gcloud run services describe voice-agent --format='value(status.url)'
 4. After the first deploy, open `https://<service-url>/health` and
    `https://<service-url>/ready`. Fix every blocker before you touch the
    Twilio number.
+5. Open `https://<service-url>/` to see the status page, and
+   `https://<service-url>/status.json` for the same facts as JSON. Copy the
+   `webhook_url` value into the Twilio console, so the host cannot differ.
+
+A Render walkthrough of these checks is in
+[render-quick-testing.md](render-quick-testing.md).
 
 ## 6. Point the Twilio number at the server
 

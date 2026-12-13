@@ -43,6 +43,7 @@ Project documents live in [`docs/`](docs):
 | [submission-notes.md](docs/submission-notes.md) | Track 1 overview, architecture, what is verified and what is not, and the pre-submission checklist |
 | [after-real-call-test-use-this-prompt.md](docs/after-real-call-test-use-this-prompt.md) | The prompt to give a session after a real Twilio call, with slots for the live notes |
 | [deployment-and-testing-workflow.md](docs/deployment-and-testing-workflow.md) | One page from start to finish: no browser frontend, how Cloud Run, `/twiml`, `/ws`, Gemini, SQLite and SMS fit, and the call steps to test (tagged unverified) |
+| [render-quick-testing.md](docs/render-quick-testing.md) | Render setup for a quick backend test: fields, environment variables, the endpoint checks, the status page, and what only a real call can prove |
 | [AGENTS.md](AGENTS.md) | Rules for coding sessions: TDD with `pytest`, read-only paths, secret safety, fact tags |
 
 Target market: Ethiopian businesses. The agent answers in **English and
@@ -86,6 +87,12 @@ Without a key the agent still answers, with a short spoken fallback.
 Before a real call, open `/ready` and read the JSON. It lists the settings
 that block a call and the ones that only limit it, for example a missing SMS
 setup. It shows variable names, never values.
+
+Open `/` in a browser for a small status page: the running state, the business
+name, the model, the voice socket URL, the full Twilio webhook URL, active
+calls and uptime. `GET /status.json` returns the same facts as JSON, for a
+script or a monitor. Both show the readiness blockers and warnings, and both
+show setting names only, never a value.
 
 Or run the container (reads `PORT`, default 8000):
 
@@ -133,7 +140,8 @@ workflow that starts with a phone call.
 ├── .github/workflows/     # CI: syntax check and pytest
 ├── docs/                  # competition goal and project plan
 ├── src/                   # the voice agent code
-│   ├── main.py            # FastAPI app, /health, /twiml, /ws
+│   ├── main.py            # FastAPI app, /, /status.json, /health, /twiml, /ws
+│   ├── status_page.py     # the browser status page and its JSON twin
 │   ├── relay.py           # ConversationRelay message loop and reply shape
 │   ├── conversation.py    # one turn: prompt, model, history, fallback
 │   ├── twiml.py           # the <ConversationRelay> TwiML
